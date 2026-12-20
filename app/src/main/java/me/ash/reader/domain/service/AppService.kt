@@ -43,6 +43,10 @@ class AppService @Inject constructor(
                     return@withContext null
                 }
 
+                response.code() == 404 -> {
+                    return@withContext false
+                }
+
                 response.body() == null -> {
                     withContext(mainDispatcher) {
                         if (showToast) context.showToast(context.getString(R.string.check_failure))
@@ -57,8 +61,8 @@ class AppService @Inject constructor(
 //            val latestVersion = "1.0.0".toVersion()
             val latestLog = latest.body ?: ""
             val latestPublishDate = latest.published_at ?: latest.created_at ?: ""
-            val latestSize = latest.assets?.first()?.size ?: 0
-            val latestDownloadUrl = latest.assets?.first()?.browser_download_url ?: ""
+            val latestSize = latest.assets?.firstOrNull()?.size ?: 0
+            val latestDownloadUrl = latest.assets?.firstOrNull()?.browser_download_url ?: ""
 
             Log.i("RLog", "current version $currentVersion")
             if (latestVersion.whetherNeedUpdate(currentVersion, skipVersion)) {

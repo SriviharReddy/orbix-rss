@@ -20,6 +20,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Balance
+import androidx.compose.material.icons.rounded.BugReport
+import androidx.compose.material.icons.rounded.Code
+import androidx.compose.material.icons.rounded.Update
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -34,12 +37,18 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import me.ash.reader.R
+import me.ash.reader.infrastructure.preference.LocalOpenLink
+import me.ash.reader.infrastructure.preference.LocalOpenLinkSpecificBrowser
 import me.ash.reader.ui.component.base.DisplayText
 import me.ash.reader.ui.component.base.FeedbackIconButton
 import me.ash.reader.ui.component.base.RYScaffold
 import me.ash.reader.ui.component.base.Subtitle
 import me.ash.reader.ui.ext.getCurrentVersion
+import me.ash.reader.ui.ext.isGitHub
+import me.ash.reader.ui.ext.openURL
+import me.ash.reader.ui.ext.showToast
 import me.ash.reader.ui.page.settings.SettingItem
 import me.ash.reader.ui.theme.palette.onLight
 
@@ -47,8 +56,11 @@ import me.ash.reader.ui.theme.palette.onLight
 fun TipsAndSupportPage(
     onBack: () -> Unit,
     navigateToLicenseList: () -> Unit,
+    updateViewModel: UpdateViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
+    val openLink = LocalOpenLink.current
+    val openLinkSpecificBrowser = LocalOpenLinkSpecificBrowser.current
     val currentVersion = remember { context.getCurrentVersion().toString() }
     val colorScheme = MaterialTheme.colorScheme
 
@@ -121,6 +133,56 @@ fun TipsAndSupportPage(
                         Spacer(modifier = Modifier.height(20.dp))
                     }
                     item {
+                        if (isGitHub) {
+                            SettingItem(
+                                title = stringResource(R.string.check_for_updates),
+                                desc = stringResource(R.string.check_for_updates_desc),
+                                icon = Icons.Rounded.Update,
+                                onClick = {
+                                    updateViewModel.checkUpdate(
+                                        preProcessor = {
+                                            context.showToast(
+                                                context.getString(R.string.checking_updates)
+                                            )
+                                        },
+                                        postProcessor = { hasUpdate ->
+                                            if (!hasUpdate) {
+                                                context.showToast(
+                                                    context.getString(R.string.is_latest_version)
+                                                )
+                                            }
+                                        },
+                                    )
+                                },
+                            ) {}
+                        }
+                        SettingItem(
+                            title = stringResource(R.string.source_code),
+                            desc = stringResource(R.string.source_code_desc),
+                            iconPainter = painterResource(R.drawable.ic_github),
+                            onClick = {
+                                context.openURL(
+                                    context.getString(R.string.github_link),
+                                    openLink,
+                                    openLinkSpecificBrowser,
+                                )
+                            },
+                        ) {}
+                        SettingItem(
+                            title = stringResource(R.string.report_issue),
+                            desc = stringResource(R.string.report_issue_desc),
+                            icon = Icons.Rounded.BugReport,
+                            onClick = {
+                                context.openURL(
+                                    context.getString(R.string.issue_tracer_url),
+                                    openLink,
+                                    openLinkSpecificBrowser,
+                                )
+                            },
+                        ) {}
+                        Spacer(modifier = Modifier.height(20.dp))
+                    }
+                    item {
                         Subtitle(
                             modifier = Modifier.padding(horizontal = 24.dp),
                             text = stringResource(R.string.other),
@@ -129,6 +191,18 @@ fun TipsAndSupportPage(
                             title = stringResource(R.string.open_source_licenses),
                             icon = Icons.Rounded.Balance,
                             onClick = navigateToLicenseList,
+                        ) {}
+                        SettingItem(
+                            title = stringResource(R.string.upstream_readyou),
+                            desc = stringResource(R.string.upstream_readyou_desc),
+                            icon = Icons.Rounded.Code,
+                            onClick = {
+                                context.openURL(
+                                    context.getString(R.string.upstream_github_link),
+                                    openLink,
+                                    openLinkSpecificBrowser,
+                                )
+                            },
                         ) {}
                     }
                     item {
@@ -141,4 +215,8 @@ fun TipsAndSupportPage(
             }
         },
     )
+
+    if (isGitHub) {
+        UpdateDialog(updateViewModel = updateViewModel)
+    }
 }
