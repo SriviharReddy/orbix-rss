@@ -1,20 +1,61 @@
 name: "Build Commit"
-on: push
+
+on:
+  push:
+    branches:
+      - main
+
+concurrency:
+  group: build-commit-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-    build:
-        runs-on: ubuntu-latest
-        steps:
-            - uses: actions/checkout@v3.3.0
-            - uses: actions/setup-java@v3.10.0
-              with:
-                  distribution: temurin
-                  java-version: 17
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
 
-            - uses: gradle/gradle-build-action@v2.4.2
-            - run: ./gradlew assembleGithubRelease
+    steps:
+      - uses: actions/checkout@v4
 
-            - uses: actions/upload-artifact@v4
-              with:
-                  name: ReadYou-GitHub-Build-${{ github.sha }}
-                  path: app/build/outputs/apk/github/release/*.apk
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Decode release keystore (if configured)
+        id: keystore
+        env:
+          ORBIX_KEYSTORE_BASE64: ${{ secrets.ORBIX_KEYSTORE_BASE64 }}
+          ORBIX_KEYSTORE_PASSWORD: ${{ secrets.ORBIX_KEYSTORE_PASSWORD }}
+          ORBIX_KEY_ALIAS: ${{ secrets.ORBIX_KEY_ALIAS }}
+          ORBIX_KEY_PASSWORD: ${{ secrets.ORBIX_KEY_PASSWORD }}
+        run: |
+          if [ -n "$ORBIX_KEYSTORE_BASE64" ] && [ -n "$ORBIX_KEYSTORE_PASSWORD" ] && [ -n "$ORBIX_KEY_ALIAS" ] && [ -n "$ORBIX_KEY_PASSWORD" ]; then
+            KEYSTORE_PATH="$RUNNER_TEMP/orbix-release.jks"
+            printf '%s' "$ORBIX_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > "$KEYSTORE_PATH"
+            echo "ORBIX_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+            echo "Release signing configured; building signed APK."
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Signing secrets not configured; building debug-signed APK."
+          fi
+
+      - name: Build GitHub Release APK
+        env:
+          ORBIX_KEYSTORE_PASSWORD: ${{ secrets.ORBIX_KEYSTORE_PASSWORD }}
+          ORBIX_KEY_ALIAS: ${{ secrets.ORBIX_KEY_ALIAS }}
+          ORBIX_KEY_PASSWORD: ${{ secrets.ORBIX_KEY_PASSWORD }}
+        run: ./gradlew assembleGithubRelease --max-workers=2
+
+      - name: Remove decoded keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/orbix-release.jks"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Orbix-GitHub-Build-${{ github.sha }}
+          path: app/build/outputs/apk/github/release/*.apk

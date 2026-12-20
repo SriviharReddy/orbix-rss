@@ -1,0 +1,83 @@
+name: "Release"
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Verify tag matches versionName
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          TAG_VERSION="${GITHUB_REF_NAME#v}"
+          GRADLE_VERSION=$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts | head -n1)
+          echo "Tag version: $TAG_VERSION | Gradle versionName: $GRADLE_VERSION"
+          if [ "$TAG_VERSION" != "$GRADLE_VERSION" ]; then
+            echo "::warning::Tag ($GITHUB_REF_NAME) does not match versionName ($GRADLE_VERSION) in app/build.gradle.kts"
+          fi
+
+      - name: Decode release keystore (if configured)
+        id: keystore
+        env:
+          ORBIX_KEYSTORE_BASE64: ${{ secrets.ORBIX_KEYSTORE_BASE64 }}
+          ORBIX_KEYSTORE_PASSWORD: ${{ secrets.ORBIX_KEYSTORE_PASSWORD }}
+          ORBIX_KEY_ALIAS: ${{ secrets.ORBIX_KEY_ALIAS }}
+          ORBIX_KEY_PASSWORD: ${{ secrets.ORBIX_KEY_PASSWORD }}
+        run: |
+          if [ -n "$ORBIX_KEYSTORE_BASE64" ] && [ -n "$ORBIX_KEYSTORE_PASSWORD" ] && [ -n "$ORBIX_KEY_ALIAS" ] && [ -n "$ORBIX_KEY_PASSWORD" ]; then
+            KEYSTORE_PATH="$RUNNER_TEMP/orbix-release.jks"
+            printf '%s' "$ORBIX_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > "$KEYSTORE_PATH"
+            echo "ORBIX_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
+            echo "signed=release" >> "$GITHUB_OUTPUT"
+            echo "Release signing configured; building release-signed APK."
+          else
+            echo "signed=debug" >> "$GITHUB_OUTPUT"
+            echo "::warning::Release keystore secrets not configured; building installable APK with an ephemeral debug keystore."
+          fi
+
+      - name: Run unit tests and build signed release APK
+        env:
+          ORBIX_KEYSTORE_PASSWORD: ${{ secrets.ORBIX_KEYSTORE_PASSWORD }}
+          ORBIX_KEY_ALIAS: ${{ secrets.ORBIX_KEY_ALIAS }}
+          ORBIX_KEY_PASSWORD: ${{ secrets.ORBIX_KEY_PASSWORD }}
+        run: ./gradlew testGithubReleaseUnitTest assembleGithubRelease --max-workers=2
+
+      - name: Remove decoded keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/orbix-release.jks"
+
+      - name: Upload release APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Orbix-Release-${{ github.ref_name }}
+          path: app/build/outputs/apk/github/release/*.apk
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: app/build/outputs/apk/github/release/*.apk
+          generate_release_notes: true
+          body: ${{ steps.keystore.outputs.signed == 'debug' && '> **Note:** This test build is signed with an ephemeral debug keystore (no release keystore configured yet). Updating to a later release may require uninstalling this build first.' || '' }}

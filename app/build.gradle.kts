@@ -25,21 +25,37 @@ fun fetchGitCommitHash(): String {
 val gitCommitHash = fetchGitCommitHash()
 val keyProps = Properties()
 val releaseKeyPropsFile: File = rootProject.file("signature/keystore_release.properties")
-val debugKeyPropsFile: File = rootProject.file("signature/keystore.properties")
-
 
 if (releaseKeyPropsFile.exists()) {
     println("Loading keystore properties from ${releaseKeyPropsFile.absolutePath}")
     keyProps.load(FileInputStream(releaseKeyPropsFile))
-} else if (debugKeyPropsFile.exists()) {
-    keyProps.load(FileInputStream(debugKeyPropsFile))
 }
+
+val signingStoreFile: File? =
+    (System.getenv("ORBIX_KEYSTORE_PATH")?.takeIf { it.isNotBlank() }
+        ?: keyProps.getProperty("storeFile")?.takeIf { it.isNotBlank() })
+        ?.let { file(it) }
+val signingStorePassword: String? =
+    System.getenv("ORBIX_KEYSTORE_PASSWORD")?.takeIf { it.isNotBlank() }
+        ?: keyProps.getProperty("storePassword")?.takeIf { it.isNotBlank() }
+val signingKeyAlias: String? =
+    System.getenv("ORBIX_KEY_ALIAS")?.takeIf { it.isNotBlank() }
+        ?: keyProps.getProperty("keyAlias")?.takeIf { it.isNotBlank() }
+val signingKeyPassword: String? =
+    System.getenv("ORBIX_KEY_PASSWORD")?.takeIf { it.isNotBlank() }
+        ?: keyProps.getProperty("keyPassword")?.takeIf { it.isNotBlank() }
+
+val hasReleaseSigning =
+    signingStoreFile?.exists() == true &&
+        !signingStorePassword.isNullOrBlank() &&
+        !signingKeyAlias.isNullOrBlank() &&
+        !signingKeyPassword.isNullOrBlank()
 
 android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "me.ash.reader"
+        applicationId = "io.github.sriviharreddy.orbix"
         minSdk = 26
         targetSdk = 34
         versionCode = 47
@@ -48,7 +64,7 @@ android {
         buildConfigField(
             "String",
             "USER_AGENT_STRING",
-            "\"ReadYou/${versionName}(${versionCode})\"",
+            "\"Orbix/${versionName}(${versionCode})\"",
         )
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -72,11 +88,13 @@ android {
         }
     }
     signingConfigs {
-        create("release") {
-            keyAlias = keyProps["keyAlias"] as String?
-            keyPassword = keyProps["keyPassword"] as String?
-            storeFile = keyProps["storeFile"]?.let { file(it as String) }
-            storePassword = keyProps["storePassword"] as String?
+        if (hasReleaseSigning) {
+            create("release") {
+                keyAlias = signingKeyAlias
+                keyPassword = signingKeyPassword
+                storeFile = signingStoreFile
+                storePassword = signingStorePassword
+            }
         }
     }
     lint { disable.addAll(listOf("MissingTranslation", "ExtraTranslation")) }
@@ -88,14 +106,24 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
-            signingConfig = signingConfigs.getByName("release")
+            signingConfig =
+                if (hasReleaseSigning) {
+                    signingConfigs.getByName("release")
+                } else {
+                    signingConfigs.getByName("debug")
+                }
         }
-        all { signingConfig = signingConfigs.getByName("release") }
     }
     applicationVariants.all {
+        val variantSuffix =
+            when {
+                buildType.name == "release" && !hasReleaseSigning -> "-debugsigned"
+                buildType.name != "release" -> "-${buildType.name}"
+                else -> ""
+            }
         outputs.all {
             (this as com.android.build.gradle.internal.api.BaseVariantOutputImpl).outputFileName =
-                "ReadYou-${defaultConfig.versionName}-${gitCommitHash}.apk"
+                "Orbix-${defaultConfig.versionName}${variantSuffix}-${gitCommitHash}.apk"
         }
     }
     kotlinOptions {
