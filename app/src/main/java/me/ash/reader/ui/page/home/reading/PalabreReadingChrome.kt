@@ -11,16 +11,19 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.Share
@@ -28,6 +31,8 @@ import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.Chair
+import androidx.compose.material.icons.rounded.CloseFullscreen
+import androidx.compose.material.icons.rounded.OpenInFull
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.VolumeUp
@@ -51,6 +56,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.size.Precision
@@ -60,6 +67,7 @@ import me.ash.reader.domain.model.article.ArticleWithFeed
 import me.ash.reader.infrastructure.android.TextToSpeechManager
 import me.ash.reader.ui.component.base.RYAsyncImage
 import me.ash.reader.ui.component.base.SIZE_1000
+import me.ash.reader.ui.page.adaptive.NavigationAction
 import me.ash.reader.ui.page.home.flow.PalabreHorizontalCard
 import me.ash.reader.ui.page.home.flow.SquareFeedIcon
 import me.ash.reader.ui.theme.RobotoSlabFontFamily
@@ -75,6 +83,7 @@ fun PalabreReadingTopBar(
     hasHeroImage: Boolean,
     isStarred: Boolean,
     ttsState: TextToSpeechManager.State,
+    navigationAction: NavigationAction = NavigationAction.Close,
     onBack: () -> Unit,
     onStyleClick: () -> Unit,
     onToggleStarred: () -> Unit,
@@ -130,11 +139,21 @@ fun PalabreReadingTopBar(
                     containerColor = chipColor,
                     onClick = onBack,
                 ) {
+                    val navIcon = when (navigationAction) {
+                        NavigationAction.Close -> Icons.AutoMirrored.Rounded.ArrowBack
+                        NavigationAction.HideList -> Icons.Rounded.OpenInFull
+                        NavigationAction.ExpandList -> Icons.Rounded.CloseFullscreen
+                    }
+                    val navDesc = when (navigationAction) {
+                        NavigationAction.Close -> "Back"
+                        NavigationAction.HideList -> "Expand article"
+                        NavigationAction.ExpandList -> "Show article list"
+                    }
                     Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                        contentDescription = "Back",
+                        imageVector = navIcon,
+                        contentDescription = navDesc,
                         tint = iconTint,
-                        modifier = Modifier.size(22.dp),
+                        modifier = Modifier.size(if (navigationAction == NavigationAction.Close) 22.dp else 19.dp),
                     )
                 }
 
@@ -215,111 +234,125 @@ fun PalabreHeroHeader(
     feedName: String,
     feedIconUrl: String?,
     author: String?,
+    maxContentWidth: Dp = Dp.Unspecified,
     onShare: () -> Unit,
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val hasImage = !imgUrl.isNullOrBlank()
     val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val contentWidthModifier =
+        if (maxContentWidth != Dp.Unspecified) {
+            Modifier.widthIn(max = maxContentWidth).fillMaxWidth()
+        } else {
+            Modifier.fillMaxWidth()
+        }
 
-    Box(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            if (hasImage) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(276.dp),
-                ) {
-                    RYAsyncImage(
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(colorScheme.surfaceContainer),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(modifier = contentWidthModifier) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                if (hasImage) {
+                    Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(276.dp),
-                        data = imgUrl,
-                        scale = Scale.FILL,
-                        precision = Precision.INEXACT,
-                        size = SIZE_1000,
-                        contentScale = ContentScale.Crop,
-                    )
-                    // Rounded-top sheet lip overlapping bottom of hero image
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .fillMaxWidth()
-                            .height(24.dp)
-                            .background(
-                                color = colorScheme.surfaceContainer,
-                                shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
-                            )
-                    )
-                }
-            } else {
-                Spacer(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(statusTop + 60.dp)
-                        .background(colorScheme.surfaceContainerLow)
-                )
-            }
-
-            // Source metadata strip
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(colorScheme.surfaceContainer)
-                    .padding(
-                        start = 18.dp,
-                        end = if (hasImage) 88.dp else 18.dp,
-                        top = if (hasImage) 4.dp else 14.dp,
-                        bottom = 14.dp,
-                    ),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                SquareFeedIcon(feedName = feedName, iconUrl = feedIconUrl, size = 36.dp)
-                Spacer(modifier = Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = feedName,
-                        color = colorScheme.onSurface,
-                        fontFamily = FontFamily.SansSerif,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                    )
-                    if (!author.isNullOrBlank()) {
-                        Text(
-                            text = author,
-                            color = colorScheme.onSurfaceVariant,
-                            fontFamily = FontFamily.SansSerif,
-                            fontSize = 12.5.sp,
-                            maxLines = 1,
+                    ) {
+                        RYAsyncImage(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(276.dp),
+                            data = imgUrl,
+                            scale = Scale.FILL,
+                            precision = Precision.INEXACT,
+                            size = SIZE_1000,
+                            contentScale = ContentScale.Crop,
+                        )
+                        // Rounded-top sheet lip overlapping bottom of hero image
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .fillMaxWidth()
+                                .height(24.dp)
+                                .background(
+                                    color = colorScheme.surfaceContainer,
+                                    shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+                                )
                         )
                     }
+                } else {
+                    Spacer(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(statusTop + 60.dp)
+                            .background(colorScheme.surfaceContainerLow)
+                    )
                 }
-            }
-            HorizontalDivider(
-                modifier = Modifier.padding(horizontal = 18.dp),
-                color = colorScheme.outlineVariant.copy(alpha = 0.6f),
-                thickness = 1.dp,
-            )
-        }
 
-        // Material 3 rounded-square Share FAB straddling the hero/sheet seam
-        if (hasImage) {
-            FloatingActionButton(
-                onClick = onShare,
-                shape = RoundedCornerShape(16.dp),
-                containerColor = colorScheme.secondary,
-                contentColor = colorScheme.onSecondary,
-                elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 4.dp),
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(top = 224.dp, end = 20.dp)
-                    .size(56.dp),
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Share,
-                    contentDescription = "Share article",
-                    modifier = Modifier.size(22.dp),
+                // Source metadata strip
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(colorScheme.surfaceContainer)
+                        .padding(
+                            start = 18.dp,
+                            end = if (hasImage) 88.dp else 18.dp,
+                            top = if (hasImage) 4.dp else 14.dp,
+                            bottom = 14.dp,
+                        ),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    SquareFeedIcon(feedName = feedName, iconUrl = feedIconUrl, size = 36.dp)
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = feedName,
+                            color = colorScheme.onSurface,
+                            fontFamily = FontFamily.SansSerif,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                        )
+                        if (!author.isNullOrBlank()) {
+                            Text(
+                                text = author,
+                                color = colorScheme.onSurfaceVariant,
+                                fontFamily = FontFamily.SansSerif,
+                                fontSize = 12.5.sp,
+                                maxLines = 1,
+                            )
+                        }
+                    }
+                }
+                HorizontalDivider(
+                    modifier = Modifier.padding(horizontal = 18.dp),
+                    color = colorScheme.outlineVariant.copy(alpha = 0.6f),
+                    thickness = 1.dp,
                 )
+            }
+
+            // Material 3 rounded-square Share FAB straddling the hero/sheet seam
+            if (hasImage) {
+                FloatingActionButton(
+                    onClick = onShare,
+                    shape = RoundedCornerShape(16.dp),
+                    containerColor = colorScheme.secondary,
+                    contentColor = colorScheme.onSecondary,
+                    elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 4.dp),
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(top = 224.dp, end = 20.dp)
+                        .size(56.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Share,
+                        contentDescription = "Share article",
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
             }
         }
     }
@@ -377,6 +410,7 @@ fun PalabreArticleFooter(
     isFullContent: Boolean,
     isUnread: Boolean,
     similarArticles: List<ArticleWithFeed>,
+    maxContentWidth: Dp = Dp.Unspecified,
     onVisitWebsite: () -> Unit,
     onToggleReadability: () -> Unit,
     onToggleUnread: () -> Unit,
@@ -384,106 +418,172 @@ fun PalabreArticleFooter(
     onOpenSimilar: (ArticleWithFeed) -> Unit,
 ) {
     val colorScheme = MaterialTheme.colorScheme
-    Column(modifier = Modifier.fillMaxWidth()) {
-        // Visit website CTA button
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(colorScheme.surfaceContainer)
-                .padding(top = 18.dp, bottom = 22.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Button(
-                onClick = onVisitWebsite,
-                shape = CircleShape,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = colorScheme.primary,
-                    contentColor = colorScheme.onPrimary,
-                ),
-                contentPadding = PaddingValues(horizontal = 24.dp, vertical = 11.dp),
-                modifier = Modifier.height(44.dp),
-            ) {
-                Text(
-                    text = "Visit website",
-                    fontFamily = FontFamily.SansSerif,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp),
-                )
-            }
+    val contentWidthModifier =
+        if (maxContentWidth != Dp.Unspecified) {
+            Modifier.widthIn(max = maxContentWidth).fillMaxWidth()
+        } else {
+            Modifier.fillMaxWidth()
         }
 
-        HorizontalDivider(
-            modifier = Modifier.padding(horizontal = 18.dp),
-            color = colorScheme.outlineVariant.copy(alpha = 0.6f),
-            thickness = 1.dp,
-        )
-
-        // 3-column M3 action row with pill active indicators
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(colorScheme.surfaceContainer)
-                .padding(horizontal = 12.dp, vertical = 14.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly,
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Column(
+            modifier = contentWidthModifier.background(colorScheme.surfaceContainer),
         ) {
-            ArticleFooterAction(
-                icon = Icons.Rounded.Chair,
-                label = "Readability",
-                isActive = isFullContent,
-                onClick = onToggleReadability,
-                modifier = Modifier.weight(1f),
+            // Visit website CTA button
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 18.dp, bottom = 22.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Button(
+                    onClick = onVisitWebsite,
+                    shape = CircleShape,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = colorScheme.primary,
+                        contentColor = colorScheme.onPrimary,
+                    ),
+                    contentPadding = PaddingValues(horizontal = 24.dp, vertical = 11.dp),
+                    modifier = Modifier.height(44.dp),
+                ) {
+                    Text(
+                        text = "Visit website",
+                        fontFamily = FontFamily.SansSerif,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
+            }
+
+            HorizontalDivider(
+                modifier = Modifier.padding(horizontal = 18.dp),
+                color = colorScheme.outlineVariant.copy(alpha = 0.6f),
+                thickness = 1.dp,
             )
-            ArticleFooterAction(
-                icon = if (isUnread) Icons.Outlined.Visibility else Icons.Outlined.VisibilityOff,
-                label = "Keep unread",
-                isActive = isUnread,
-                onClick = onToggleUnread,
-                modifier = Modifier.weight(1f),
-            )
-            ArticleFooterAction(
-                icon = Icons.Outlined.Share,
-                label = "Share",
-                isActive = false,
-                onClick = onShare,
-                modifier = Modifier.weight(1f),
-            )
+
+            // 3-column M3 action row with pill active indicators
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 14.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+            ) {
+                ArticleFooterAction(
+                    icon = Icons.Rounded.Chair,
+                    label = "Readability",
+                    isActive = isFullContent,
+                    onClick = onToggleReadability,
+                    modifier = Modifier.weight(1f),
+                )
+                ArticleFooterAction(
+                    icon = if (isUnread) Icons.Outlined.Visibility else Icons.Outlined.VisibilityOff,
+                    label = "Keep unread",
+                    isActive = isUnread,
+                    onClick = onToggleUnread,
+                    modifier = Modifier.weight(1f),
+                )
+                ArticleFooterAction(
+                    icon = Icons.Outlined.Share,
+                    label = "Share",
+                    isActive = false,
+                    onClick = onShare,
+                    modifier = Modifier.weight(1f),
+                )
+            }
         }
 
         // Similar content section on deepest tonal surface
         if (similarArticles.isNotEmpty()) {
-            Column(
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(colorScheme.surfaceContainerLowest)
-                    .padding(horizontal = 10.dp, vertical = 20.dp),
+                    .background(colorScheme.surfaceContainerLowest),
+                contentAlignment = Alignment.Center,
             ) {
-                Text(
-                    text = "Similar content",
-                    color = colorScheme.onSurface,
-                    fontFamily = RobotoSlabFontFamily,
-                    fontSize = 19.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    letterSpacing = (-0.2).sp,
-                    modifier = Modifier.padding(start = 8.dp, bottom = 14.dp),
-                )
-                similarArticles.forEach { similar ->
-                    PalabreHorizontalCard(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(bottom = 10.dp),
-                        articleWithFeed = similar,
-                        isUnread = true,
-                        showMenu = false,
-                        onClick = { onOpenSimilar(similar) },
+                Column(
+                    modifier = contentWidthModifier.padding(horizontal = 10.dp, vertical = 20.dp),
+                ) {
+                    Text(
+                        text = "Similar content",
+                        color = colorScheme.onSurface,
+                        fontFamily = RobotoSlabFontFamily,
+                        fontSize = 19.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        letterSpacing = (-0.2).sp,
+                        modifier = Modifier.padding(start = 8.dp, bottom = 14.dp),
+                    )
+                    similarArticles.forEach { similar ->
+                        PalabreHorizontalCard(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(bottom = 10.dp),
+                            articleWithFeed = similar,
+                            isUnread = true,
+                            showMenu = false,
+                            onClick = { onOpenSimilar(similar) },
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun PalabreEmptyReadingPane() {
+    val colorScheme = MaterialTheme.colorScheme
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(colorScheme.surfaceContainer)
+            .padding(32.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.widthIn(max = 320.dp),
+        ) {
+            Surface(
+                shape = RoundedCornerShape(24.dp),
+                color = colorScheme.primaryContainer.copy(alpha = 0.55f),
+                modifier = Modifier.size(72.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.MenuBook,
+                        contentDescription = null,
+                        tint = colorScheme.onPrimaryContainer,
+                        modifier = Modifier.size(34.dp),
                     )
                 }
             }
+            Spacer(modifier = Modifier.height(18.dp))
+            Text(
+                text = "Select an article to read",
+                color = colorScheme.onSurface,
+                fontFamily = RobotoSlabFontFamily,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.SemiBold,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = "Pick any story from the list on the left to open it here.",
+                color = colorScheme.onSurfaceVariant,
+                fontFamily = FontFamily.SansSerif,
+                fontSize = 14.sp,
+                lineHeight = 20.sp,
+                textAlign = TextAlign.Center,
+            )
         }
     }
 }

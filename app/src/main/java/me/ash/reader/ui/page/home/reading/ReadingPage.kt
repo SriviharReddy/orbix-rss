@@ -61,6 +61,7 @@ private const val DOWNWARD = -1
 fun ReadingPage(
     viewModel: ArticleListReaderViewModel,
     navigationAction: NavigationAction,
+    isTwoPane: Boolean = false,
     onLoadArticle: (String, Int) -> Unit,
     onNavAction: (NavigationAction) -> Unit,
     onNavigateToStylePage: () -> Unit,
@@ -248,13 +249,14 @@ fun ReadingPage(
                         }
                     }
 
-                    // Translucent overlay top bar -> turns solid teal on scroll
+                    // Translucent overlay top bar -> turns solid tonal surface on scroll
                     Box(modifier = Modifier.fillMaxWidth().zIndex(2f)) {
                         PalabreReadingTopBar(
                             isScrolled = showTopBarSolid,
                             hasHeroImage = !readerState.imgUrl.isNullOrBlank(),
                             isStarred = readingUiState.isStarred,
                             ttsState = ttsState,
+                            navigationAction = navigationAction,
                             onBack = { onNavAction(navigationAction) },
                             onStyleClick = onNavigateToStylePage,
                             onToggleStarred = {
@@ -278,6 +280,8 @@ fun ReadingPage(
                             },
                         )
                     }
+                } else if (isTwoPane) {
+                    PalabreEmptyReadingPane()
                 }
             }
         },

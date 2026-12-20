@@ -39,10 +39,11 @@ fun RYWebView(
     modifier: Modifier = Modifier,
     content: String,
     refererDomain: String? = null,
+    maxContentWidthDp: Float? = null,
     onImageClick: ((imgUrl: String, altText: String) -> Unit)? = null,
 ) {
     val context = LocalContext.current
-    val maxWidth = LocalConfiguration.current.screenWidthDp.dp.value
+    val maxWidth = maxContentWidthDp ?: LocalConfiguration.current.screenWidthDp.dp.value
     val openLink = LocalOpenLink.current
     val openLinkSpecificBrowser = LocalOpenLinkSpecificBrowser.current
     val tonalElevation = LocalReadingPageTonalElevation.current

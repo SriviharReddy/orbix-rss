@@ -8,10 +8,15 @@ import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.LocalBackgroundTextMeasurementExecutor
+import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalNavigationDrawer
+import androidx.compose.material3.rememberDrawerState
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.layout.AnimatedPane
 import androidx.compose.material3.adaptive.layout.ListDetailPaneScaffoldRole
@@ -33,6 +38,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import java.util.concurrent.Executors
 import kotlinx.coroutines.delay
@@ -41,8 +47,11 @@ import kotlinx.parcelize.Parcelize
 import me.ash.reader.ui.component.reader.ExpandedContentWidth
 import me.ash.reader.ui.component.reader.LocalTextContentWidth
 import me.ash.reader.ui.component.reader.MediumContentWidth
+import me.ash.reader.ui.ext.collectAsStateValue
+import me.ash.reader.ui.page.home.feeds.subscribe.SubscribeDialog
 import me.ash.reader.ui.page.home.feeds.subscribe.SubscribeViewModel
 import me.ash.reader.ui.page.home.flow.FlowPage
+import me.ash.reader.ui.page.home.flow.PalabreDrawerContent
 import me.ash.reader.ui.page.home.reading.ReadingPage
 import me.ash.reader.ui.page.nav3.key.Route
 import timber.log.Timber
@@ -72,6 +81,14 @@ fun ArticleListReaderPage(
 ) {
 
     val scope = rememberCoroutineScope()
+    val colorScheme = MaterialTheme.colorScheme
+    val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
+    val flowUiState = viewModel.flowUiState.collectAsStateValue()
+    val groupWithFeedList = viewModel.groupWithFeedsListFlow.collectAsStateValue()
+    val totalCount = remember(groupWithFeedList) {
+        groupWithFeedList.sumOf { gwf -> gwf.feeds.sumOf { it.important ?: 0 } }
+    }
+    val account = viewModel.accountFlow.collectAsStateValue()
 
     val backBehavior = BackNavigationBehavior.PopUntilScaffoldValueChange
 
@@ -128,113 +145,182 @@ fun ArticleListReaderPage(
     val animatedContentWidth by animateDpAsState(contentWidth)
     val animatedListAlpha by animateFloatAsState(listAlpha)
 
-    NavigableListDetailPaneScaffold(
-        navigator = navigator,
-        modifier = modifier,
-        defaultBackBehavior = backBehavior,
-        paneExpansionDragHandle = { Spacer(modifier = Modifier.width(2.dp)) },
-        paneExpansionState = paneExpansionState,
-        listPane = {
-            if (navigationAction == NavigationAction.ExpandList) {
-                BackHandler {
-                    listAlpha = 1f
-                    scope.launch { paneExpansionState.animateTo(expandedAnchor) }
-                }
+    BackHandler(enabled = drawerState.isOpen) {
+        scope.launch { drawerState.close() }
+    }
+
+    ModalNavigationDrawer(
+        drawerState = drawerState,
+        gesturesEnabled = flowUiState != null,
+        scrimColor = Color.Black.copy(alpha = 0.56f),
+        drawerContent = {
+            val filterUiState = flowUiState?.pagerData?.filterState
+            if (filterUiState != null) {
+                PalabreDrawerContent(
+                    accountName = account?.name ?: "Local RSS",
+                    currentFilter = filterUiState.filter,
+                    selectedGroupId = filterUiState.group?.id,
+                    selectedFeedId = filterUiState.feed?.id,
+                    groupWithFeedList = groupWithFeedList,
+                    totalCount = totalCount,
+                    onSelectAllArticles = { filter ->
+                        scope.launch { drawerState.close() }
+                        viewModel.changeFilter(
+                            filterUiState.copy(group = null, feed = null, filter = filter)
+                        )
+                    },
+                    onSelectGroup = { group ->
+                        scope.launch { drawerState.close() }
+                        viewModel.changeFilter(
+                            filterUiState.copy(group = group, feed = null)
+                        )
+                    },
+                    onSelectFeed = { feed ->
+                        scope.launch { drawerState.close() }
+                        viewModel.changeFilter(
+                            filterUiState.copy(group = null, feed = feed)
+                        )
+                    },
+                    onOpenSubscribe = {
+                        scope.launch { drawerState.close() }
+                        subscribeViewModel.showDrawer()
+                    },
+                    onOpenManageFeeds = {
+                        scope.launch { drawerState.close() }
+                        onBack()
+                    },
+                    onOpenAccounts = {
+                        scope.launch { drawerState.close() }
+                        onNavigateToAccounts()
+                    },
+                    onOpenSettings = {
+                        scope.launch { drawerState.close() }
+                        onNavigateToSettings()
+                    },
+                )
             }
-            AnimatedPane(
-                enterTransition = motionDataProvider.calculateEnterTransition(paneRole),
-                exitTransition = motionDataProvider.calculateExitTransition(paneRole),
-            ) {
-                CompositionLocalProvider(
-                    LocalBackgroundTextMeasurementExecutor provides
-                        Executors.newSingleThreadExecutor()
+        },
+    ) {
+        NavigableListDetailPaneScaffold(
+            navigator = navigator,
+            modifier = modifier,
+            defaultBackBehavior = backBehavior,
+            paneExpansionDragHandle = {
+                Box(
+                    modifier = Modifier
+                        .width(1.dp)
+                        .fillMaxHeight()
+                        .background(colorScheme.outlineVariant.copy(alpha = 0.5f))
+                )
+            },
+            paneExpansionState = paneExpansionState,
+            listPane = {
+                if (navigationAction == NavigationAction.ExpandList) {
+                    BackHandler {
+                        listAlpha = 1f
+                        scope.launch { paneExpansionState.animateTo(expandedAnchor) }
+                    }
+                }
+                AnimatedPane(
+                    enterTransition = motionDataProvider.calculateEnterTransition(paneRole),
+                    exitTransition = motionDataProvider.calculateExitTransition(paneRole),
                 ) {
-                    Box(modifier = Modifier.alpha(animatedListAlpha)) {
-                        FlowPage(
-                            sharedTransitionScope = sharedTransitionScope,
-                            animatedVisibilityScope = animatedVisibilityScope,
+                    CompositionLocalProvider(
+                        LocalBackgroundTextMeasurementExecutor provides
+                            Executors.newSingleThreadExecutor()
+                    ) {
+                        Box(modifier = Modifier.alpha(animatedListAlpha)) {
+                            FlowPage(
+                                sharedTransitionScope = sharedTransitionScope,
+                                animatedVisibilityScope = animatedVisibilityScope,
+                                viewModel = viewModel,
+                                subscribeViewModel = subscribeViewModel,
+                                onNavigateUp = onBack,
+                                onNavigateToSettings = onNavigateToSettings,
+                                onNavigateToAccounts = onNavigateToAccounts,
+                                onOpenInBrowser = onOpenInBrowser,
+                                onOpenDrawer = { scope.launch { drawerState.open() } },
+                                selectedArticleId = navigator.currentDestination?.contentKey?.articleId,
+                                isTwoPane = isTwoPane,
+                                navigateToArticle = { id, index, openInReaderMode ->
+                                    scope.launch {
+                                        navigator.navigateTo(
+                                            pane = ListDetailPaneScaffoldRole.Detail,
+                                            contentKey = ArticleData(
+                                                articleId = id,
+                                                listIndex = index,
+                                                openInReaderMode = openInReaderMode,
+                                            ),
+                                        )
+                                    }
+                                },
+                            )
+                        }
+                    }
+                }
+            },
+            detailPane = {
+                AnimatedPane(
+                    enterTransition = motionDataProvider.calculateEnterTransition(paneRole),
+                    exitTransition = motionDataProvider.calculateExitTransition(paneRole),
+                ) {
+                    val contentKey = navigator.currentDestination?.contentKey
+                    LaunchedEffect(contentKey) {
+                        if (contentKey == null) {
+                            delay(100L)
+                            viewModel.clearReadingData()
+                        } else {
+                            viewModel.initData(
+                                articleId = contentKey.articleId,
+                                listIndex = contentKey.listIndex,
+                                forceFullContent = contentKey.openInReaderMode,
+                            )
+                        }
+                    }
+
+                    CompositionLocalProvider(LocalTextContentWidth provides animatedContentWidth) {
+                        ReadingPage(
                             viewModel = viewModel,
-                            subscribeViewModel = subscribeViewModel,
-                            onNavigateUp = onBack,
-                            onNavigateToSettings = onNavigateToSettings,
-                            onNavigateToAccounts = onNavigateToAccounts,
-                            onOpenInBrowser = onOpenInBrowser,
+                            navigationAction = navigationAction,
                             isTwoPane = isTwoPane,
-                            navigateToArticle = { id, index, openInReaderMode ->
+                            onLoadArticle = { id, index ->
                                 scope.launch {
                                     navigator.navigateTo(
                                         pane = ListDetailPaneScaffoldRole.Detail,
-                                        contentKey = ArticleData(
-                                            articleId = id,
-                                            listIndex = index,
-                                            openInReaderMode = openInReaderMode,
-                                        ),
+                                        contentKey = ArticleData(articleId = id, listIndex = index),
                                     )
                                 }
                             },
+                            onNavAction = {
+                                when (it) {
+                                    NavigationAction.Close -> {
+                                        if (navigator.canNavigateBack(backBehavior)) {
+                                            scope
+                                                .launch { navigator.navigateBack(backBehavior) }
+                                                .invokeOnCompletion { viewModel.clearReadingData() }
+                                        } else {
+                                            onBack()
+                                        }
+                                    }
+                                    NavigationAction.HideList -> {
+                                        scope.launch {
+                                            listAlpha = 0f
+                                            paneExpansionState.animateTo(hiddenAnchor)
+                                        }
+                                    }
+                                    NavigationAction.ExpandList -> {
+                                        listAlpha = 1f
+                                        scope.launch { paneExpansionState.animateTo(expandedAnchor) }
+                                    }
+                                }
+                            },
+                            onNavigateToStylePage = onNavigateToStylePage,
                         )
                     }
                 }
-            }
-        },
-        detailPane = {
-            AnimatedPane(
-                enterTransition = motionDataProvider.calculateEnterTransition(paneRole),
-                exitTransition = motionDataProvider.calculateExitTransition(paneRole),
-            ) {
-                val contentKey = navigator.currentDestination?.contentKey
-                LaunchedEffect(contentKey) {
-                    if (contentKey == null) {
-                        delay(100L)
-                        viewModel.clearReadingData()
-                    } else {
-                        viewModel.initData(
-                            articleId = contentKey.articleId,
-                            listIndex = contentKey.listIndex,
-                            forceFullContent = contentKey.openInReaderMode,
-                        )
-                    }
-                }
+            },
+        )
+    }
 
-                CompositionLocalProvider(LocalTextContentWidth provides animatedContentWidth) {
-                    ReadingPage(
-                        viewModel = viewModel,
-                        navigationAction = navigationAction,
-                        onLoadArticle = { id, index ->
-                            scope.launch {
-                                navigator.navigateTo(
-                                    pane = ListDetailPaneScaffoldRole.Detail,
-                                    contentKey = ArticleData(articleId = id, listIndex = index),
-                                )
-                            }
-                        },
-                        onNavAction = {
-                            when (it) {
-                                NavigationAction.Close -> {
-                                    if (navigator.canNavigateBack(backBehavior)) {
-                                        scope
-                                            .launch { navigator.navigateBack(backBehavior) }
-                                            .invokeOnCompletion { viewModel.clearReadingData() }
-                                    } else {
-                                        onBack()
-                                    }
-                                }
-                                NavigationAction.HideList -> {
-                                    scope.launch {
-                                        listAlpha = 0f
-                                        paneExpansionState.animateTo(hiddenAnchor)
-                                    }
-                                }
-                                NavigationAction.ExpandList -> {
-                                    listAlpha = 1f
-                                    scope.launch { paneExpansionState.animateTo(expandedAnchor) }
-                                }
-                            }
-                        },
-                        onNavigateToStylePage = onNavigateToStylePage,
-                    )
-                }
-            }
-        },
-    )
+    SubscribeDialog(subscribeViewModel = subscribeViewModel)
 }

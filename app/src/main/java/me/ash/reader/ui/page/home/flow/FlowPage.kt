@@ -22,14 +22,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
-import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -45,7 +42,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -75,7 +71,6 @@ import me.ash.reader.ui.component.base.RYExtensibleVisibility
 import me.ash.reader.ui.ext.collectAsStateValue
 import me.ash.reader.ui.ext.openURL
 import me.ash.reader.ui.page.adaptive.ArticleListReaderViewModel
-import me.ash.reader.ui.page.home.feeds.subscribe.SubscribeDialog
 import me.ash.reader.ui.page.home.feeds.subscribe.SubscribeViewModel
 import me.ash.reader.ui.page.nav3.key.Route
 
@@ -94,6 +89,8 @@ fun FlowPage(
     onNavigateToSettings: () -> Unit = {},
     onNavigateToAccounts: () -> Unit = {},
     onOpenInBrowser: (Route.WebBrowser) -> Unit = {},
+    onOpenDrawer: () -> Unit = {},
+    selectedArticleId: String? = null,
     navigateToArticle: (String, Int, Boolean) -> Unit,
 ) {
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -111,14 +108,9 @@ fun FlowPage(
 
     val groupWithFeedList = viewModel.groupWithFeedsListFlow.collectAsStateValue()
     val groups = remember(groupWithFeedList) { groupWithFeedList.map { it.group } }
-    val totalCount = remember(groupWithFeedList) {
-        groupWithFeedList.sumOf { gwf -> gwf.feeds.sumOf { it.important ?: 0 } }
-    }
     val hasFeeds = remember(groupWithFeedList) { groupWithFeedList.any { it.feeds.isNotEmpty() } }
-    val account = viewModel.accountFlow.collectAsStateValue()
     val isSyncing = viewModel.isSyncingFlow.collectAsStateValue()
 
-    val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     val focusRequester = remember { FocusRequester() }
     var markAsRead by remember { mutableStateOf(false) }
@@ -200,10 +192,6 @@ fun FlowPage(
         }
     }
 
-    BackHandler(enabled = drawerState.isOpen) {
-        scope.launch { drawerState.close() }
-    }
-
     val selectedTabIndex = remember(groups, filterUiState.group?.id, filterUiState.feed?.id) {
         if (filterUiState.feed != null || filterUiState.group == null) {
             0
@@ -251,59 +239,11 @@ fun FlowPage(
     val pullToRefreshState = rememberPullToRefreshState()
 
     val colorScheme = MaterialTheme.colorScheme
-    ModalNavigationDrawer(
-        drawerState = drawerState,
-        scrimColor = Color.Black.copy(alpha = 0.56f),
-        drawerContent = {
-            PalabreDrawerContent(
-                accountName = account?.name ?: "Local RSS",
-                currentFilter = filterUiState.filter,
-                selectedGroupId = filterUiState.group?.id,
-                selectedFeedId = filterUiState.feed?.id,
-                groupWithFeedList = groupWithFeedList,
-                totalCount = totalCount,
-                onSelectAllArticles = { filter ->
-                    scope.launch { drawerState.close() }
-                    viewModel.changeFilter(
-                        filterUiState.copy(group = null, feed = null, filter = filter)
-                    )
-                },
-                onSelectGroup = { group ->
-                    scope.launch { drawerState.close() }
-                    viewModel.changeFilter(
-                        filterUiState.copy(group = group, feed = null)
-                    )
-                },
-                onSelectFeed = { feed ->
-                    scope.launch { drawerState.close() }
-                    viewModel.changeFilter(
-                        filterUiState.copy(group = null, feed = feed)
-                    )
-                },
-                onOpenSubscribe = {
-                    scope.launch { drawerState.close() }
-                    subscribeViewModel.showDrawer()
-                },
-                onOpenManageFeeds = {
-                    scope.launch { drawerState.close() }
-                    onNavigateUp()
-                },
-                onOpenAccounts = {
-                    scope.launch { drawerState.close() }
-                    onNavigateToAccounts()
-                },
-                onOpenSettings = {
-                    scope.launch { drawerState.close() }
-                    onNavigateToSettings()
-                },
-            )
-        },
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(colorScheme.background),
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(colorScheme.background),
-        ) {
             // Seamless Material 3 status bar surface matching the top bar
             Box(
                 modifier = Modifier
@@ -429,6 +369,8 @@ fun FlowPage(
                                         palabreMagazineList(
                                             articles = indexedArticles,
                                             diffMap = viewModel.diffMapHolder.diffMap,
+                                            singleColumn = isTwoPane,
+                                            selectedArticleId = if (isTwoPane) selectedArticleId else null,
                                             onTriggerLoad = { pagingIndex ->
                                                 if (pagingIndex in 0 until pagingItems.itemCount) {
                                                     pagingItems[pagingIndex]
@@ -503,7 +445,7 @@ fun FlowPage(
                         sortOldestFirst = sortPreference == SortUnreadArticlesPreference.Earliest,
                         isSearchActive = onSearch,
                         isMarkAsReadActive = markAsRead,
-                        onOpenDrawer = { scope.launch { drawerState.open() } },
+                        onOpenDrawer = onOpenDrawer,
                         onSelectFilter = { filter ->
                             viewModel.changeFilter(filterUiState.copy(filter = filter))
                             scope.launch { listState.scrollToItem(0) }
@@ -560,7 +502,4 @@ fun FlowPage(
                 }
             }
         }
-    }
-
-    SubscribeDialog(subscribeViewModel = subscribeViewModel)
 }

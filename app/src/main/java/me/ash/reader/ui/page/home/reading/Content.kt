@@ -3,6 +3,7 @@ package me.ash.reader.ui.page.home.reading
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -70,7 +71,7 @@ fun Content(
     val renderer = LocalReadingRenderer.current
 
     val textContentWidth = LocalTextContentWidth.current
-    val maxWidthModifier = Modifier.widthIn(max = textContentWidth)
+    val maxWidthModifier = Modifier.widthIn(max = textContentWidth).fillMaxWidth()
     val uriHandler = LocalUriHandler.current
 
     val openWebsite: () -> Unit = {
@@ -111,11 +112,11 @@ fun Content(
                             feedName = feedName,
                             feedIconUrl = feedIconUrl,
                             author = author,
+                            maxContentWidth = textContentWidth,
                             onShare = onShare,
                         )
                         Column(
                             modifier = Modifier
-                                .fillMaxWidth()
                                 .then(maxWidthModifier)
                                 .background(colorScheme.surfaceContainer),
                         ) {
@@ -132,18 +133,22 @@ fun Content(
                                     onSurfaceVariant = lerp(colorScheme.onSurface, colorScheme.onSurfaceVariant, 0.22f),
                                 )
                             ) {
-                                RYWebView(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    content = content,
-                                    refererDomain = link.extractDomain(),
-                                    onImageClick = onImageClick,
-                                )
+                                BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                                    RYWebView(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        content = content,
+                                        refererDomain = link.extractDomain(),
+                                        maxContentWidthDp = maxWidth.value,
+                                        onImageClick = onImageClick,
+                                    )
+                                }
                             }
                         }
                         PalabreArticleFooter(
                             isFullContent = isFullContent,
                             isUnread = isUnread,
                             similarArticles = similarArticles,
+                            maxContentWidth = textContentWidth,
                             onVisitWebsite = openWebsite,
                             onToggleReadability = onToggleReadability,
                             onToggleUnread = onToggleUnread,
@@ -187,6 +192,7 @@ fun Content(
                                     feedName = feedName,
                                     feedIconUrl = feedIconUrl,
                                     author = author,
+                                    maxContentWidth = textContentWidth,
                                     onShare = onShare,
                                 )
                             }
@@ -194,7 +200,6 @@ fun Content(
                             item(key = "headline") {
                                 Column(
                                     modifier = Modifier
-                                        .fillMaxWidth()
                                         .then(maxWidthModifier)
                                         .background(colorScheme.surfaceContainer),
                                 ) {
@@ -220,6 +225,7 @@ fun Content(
                                     isFullContent = isFullContent,
                                     isUnread = isUnread,
                                     similarArticles = similarArticles,
+                                    maxContentWidth = textContentWidth,
                                     onVisitWebsite = openWebsite,
                                     onToggleReadability = onToggleReadability,
                                     onToggleUnread = onToggleUnread,

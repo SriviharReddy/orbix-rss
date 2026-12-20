@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -947,6 +948,8 @@ private val MagazinePattern = listOf(
 fun LazyListScope.palabreMagazineList(
     articles: List<IndexedArticle>,
     diffMap: Map<String, Diff>,
+    singleColumn: Boolean = false,
+    selectedArticleId: String? = null,
     onClick: (ArticleWithFeed, Int) -> Unit,
     onLongClick: (ArticleWithFeed, Int) -> Unit = { _, _ -> },
     onToggleStarred: (ArticleWithFeed) -> Unit,
@@ -957,37 +960,41 @@ fun LazyListScope.palabreMagazineList(
     onTriggerLoad: (Int) -> Unit,
 ) {
     val rows = buildList {
-        var i = 0
-        var step = 0
-        while (i < articles.size) {
-            val slot = MagazinePattern[step % MagazinePattern.size]
-            val current = articles[i]
-            val hasImage = !current.articleWithFeed.article.img.isNullOrBlank()
-            when (slot) {
-                "PAIR" -> {
-                    val next = articles.getOrNull(i + 1)
-                    if (next != null) {
-                        add(MagazineRow.Pair(current, next))
-                        i += 2
-                    } else {
+        if (singleColumn) {
+            articles.forEach { add(MagazineRow.Horizontal(it)) }
+        } else {
+            var i = 0
+            var step = 0
+            while (i < articles.size) {
+                val slot = MagazinePattern[step % MagazinePattern.size]
+                val current = articles[i]
+                val hasImage = !current.articleWithFeed.article.img.isNullOrBlank()
+                when (slot) {
+                    "PAIR" -> {
+                        val next = articles.getOrNull(i + 1)
+                        if (next != null) {
+                            add(MagazineRow.Pair(current, next))
+                            i += 2
+                        } else {
+                            add(MagazineRow.Horizontal(current))
+                            i += 1
+                        }
+                    }
+                    "HERO" -> {
+                        if (hasImage) {
+                            add(MagazineRow.Hero(current))
+                        } else {
+                            add(MagazineRow.Horizontal(current))
+                        }
+                        i += 1
+                    }
+                    else -> {
                         add(MagazineRow.Horizontal(current))
                         i += 1
                     }
                 }
-                "HERO" -> {
-                    if (hasImage) {
-                        add(MagazineRow.Hero(current))
-                    } else {
-                        add(MagazineRow.Horizontal(current))
-                    }
-                    i += 1
-                }
-                else -> {
-                    add(MagazineRow.Horizontal(current))
-                    i += 1
-                }
+                step++
             }
-            step++
         }
     }
 
@@ -1070,6 +1077,7 @@ fun LazyListScope.palabreMagazineList(
                         .padding(bottom = 7.dp),
                     articleWithFeed = row.item.articleWithFeed,
                     isUnread = isUnread,
+                    isSelected = selectedArticleId != null && row.item.articleWithFeed.article.id == selectedArticleId,
                     onClick = { onClick(row.item.articleWithFeed, row.item.pagingIndex) },
                     onLongClick = { onLongClick(row.item.articleWithFeed, row.item.pagingIndex) },
                     onToggleStarred = { onToggleStarred(row.item.articleWithFeed) },
@@ -1166,7 +1174,8 @@ private fun PalabreVerticalCard(
                 RYAsyncImage(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .aspectRatio(1.78f),
+                        .aspectRatio(1.78f)
+                        .heightIn(max = 180.dp),
                     data = article.img,
                     scale = Scale.FILL,
                     precision = Precision.INEXACT,
@@ -1226,6 +1235,7 @@ fun PalabreHorizontalCard(
     modifier: Modifier = Modifier,
     articleWithFeed: ArticleWithFeed,
     isUnread: Boolean,
+    isSelected: Boolean = false,
     onClick: () -> Unit,
     onLongClick: (() -> Unit)? = null,
     onToggleStarred: () -> Unit = {},
@@ -1240,15 +1250,26 @@ fun PalabreHorizontalCard(
     val article = articleWithFeed.article
     val feed = articleWithFeed.feed
     val hasImage = !article.img.isNullOrBlank()
-    val contentAlpha = if (isUnread) 1f else 0.56f
+    val contentAlpha = if (isUnread || isSelected) 1f else 0.56f
 
     Surface(
         modifier = modifier
             .fillMaxWidth()
             .height(94.dp),
-        color = if (isUnread) colorScheme.surfaceContainer else colorScheme.surfaceContainerLow,
+        color = when {
+            isSelected -> colorScheme.primaryContainer.copy(alpha = 0.45f)
+            isUnread -> colorScheme.surfaceContainer
+            else -> colorScheme.surfaceContainerLow
+        },
         shape = CardShape,
-        border = BorderStroke(1.dp, colorScheme.outlineVariant.copy(alpha = if (isUnread) 0.55f else 0.3f)),
+        border = BorderStroke(
+            width = if (isSelected) 1.5.dp else 1.dp,
+            color = when {
+                isSelected -> colorScheme.primary.copy(alpha = 0.8f)
+                isUnread -> colorScheme.outlineVariant.copy(alpha = 0.55f)
+                else -> colorScheme.outlineVariant.copy(alpha = 0.3f)
+            },
+        ),
     ) {
         Row(
             modifier = Modifier
@@ -1357,7 +1378,8 @@ private fun PalabreHeroCard(
                 RYAsyncImage(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .aspectRatio(1.95f),
+                        .aspectRatio(1.95f)
+                        .heightIn(max = 240.dp),
                     data = article.img,
                     scale = Scale.FILL,
                     precision = Precision.INEXACT,
