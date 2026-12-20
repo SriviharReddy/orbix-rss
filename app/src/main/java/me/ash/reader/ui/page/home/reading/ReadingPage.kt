@@ -177,11 +177,17 @@ fun ReadingPage(
                                 }
                             }
 
-                            showTopBarSolid = snapshotFlow {
-                                scrollState.value >= 380 ||
-                                    listState.firstVisibleItemIndex > 0 ||
-                                    listState.firstVisibleItemScrollOffset >= 380
-                            }.collectAsStateValue(initial = false)
+                            LaunchedEffect(scrollState, listState) {
+                                snapshotFlow {
+                                    scrollState.value >= 380 ||
+                                        listState.firstVisibleItemIndex > 0 ||
+                                        listState.firstVisibleItemScrollOffset >= 380
+                                }.collect { solid ->
+                                    if (showTopBarSolid != solid) {
+                                        showTopBarSolid = solid
+                                    }
+                                }
+                            }
 
                             CompositionLocalProvider(
                                 LocalTextStyle provides LocalTextStyle.current.run {
@@ -251,7 +257,7 @@ fun ReadingPage(
 
                     // Translucent overlay top bar -> turns solid tonal surface on scroll
                     Box(modifier = Modifier.fillMaxWidth().zIndex(2f)) {
-                        PalabreReadingTopBar(
+                        OrbixReadingTopBar(
                             isScrolled = showTopBarSolid,
                             hasHeroImage = !readerState.imgUrl.isNullOrBlank(),
                             isStarred = readingUiState.isStarred,
@@ -281,7 +287,7 @@ fun ReadingPage(
                         )
                     }
                 } else if (isTwoPane) {
-                    PalabreEmptyReadingPane()
+                    OrbixEmptyReadingPane()
                 }
             }
         },

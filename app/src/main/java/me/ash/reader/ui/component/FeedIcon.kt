@@ -18,9 +18,12 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.size.Precision
+import coil.size.Scale
 import me.ash.reader.R
 import me.ash.reader.ui.component.base.Base64Image
 import me.ash.reader.ui.component.base.RYAsyncImage
+import me.ash.reader.ui.component.base.SIZE_FAVICON
 
 @Composable
 fun FeedIcon(
@@ -38,7 +41,7 @@ fun FeedIcon(
         }
     }
     // e.g. image/gif;base64,R0lGODlh...
-    else if ("^image/.*;base64,.*".toRegex().matches(iconUrl)) {
+    else if (iconUrl.startsWith("image/") && iconUrl.contains(";base64,")) {
         Base64Image(
             modifier = modifier
                 .size(size)
@@ -53,6 +56,9 @@ fun FeedIcon(
                 .clip(CircleShape),
             contentDescription = feedName ?: "",
             data = iconUrl,
+            size = SIZE_FAVICON,
+            scale = Scale.FILL,
+            precision = Precision.INEXACT,
             placeholder = null,
         )
     }

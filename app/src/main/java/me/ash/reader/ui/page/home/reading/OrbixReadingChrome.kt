@@ -68,7 +68,7 @@ import me.ash.reader.infrastructure.android.TextToSpeechManager
 import me.ash.reader.ui.component.base.RYAsyncImage
 import me.ash.reader.ui.component.base.SIZE_1000
 import me.ash.reader.ui.page.adaptive.NavigationAction
-import me.ash.reader.ui.page.home.flow.PalabreHorizontalCard
+import me.ash.reader.ui.page.home.flow.OrbixHorizontalCard
 import me.ash.reader.ui.page.home.flow.SquareFeedIcon
 import me.ash.reader.ui.theme.RobotoSlabFontFamily
 import me.ash.reader.ui.theme.formatRelativeTime
@@ -78,7 +78,7 @@ import me.ash.reader.ui.theme.formatRelativeTime
  * that smoothly transition to a solid tonal surface bar once scrolled past the hero.
  */
 @Composable
-fun PalabreReadingTopBar(
+fun OrbixReadingTopBar(
     isScrolled: Boolean,
     hasHeroImage: Boolean,
     isStarred: Boolean,
@@ -229,7 +229,7 @@ private fun OverlayCircleAction(
  * Edge-to-edge hero image + overlapping rounded-top source sheet + M3 squircle Share FAB.
  */
 @Composable
-fun PalabreHeroHeader(
+fun OrbixHeroHeader(
     imgUrl: String?,
     feedName: String,
     feedIconUrl: String?,
@@ -270,6 +270,7 @@ fun PalabreHeroHeader(
                             precision = Precision.INEXACT,
                             size = SIZE_1000,
                             contentScale = ContentScale.Crop,
+                            crossfade = true,
                         )
                         // Rounded-top sheet lip overlapping bottom of hero image
                         Box(
@@ -362,7 +363,7 @@ fun PalabreHeroHeader(
  * Tonal timestamp pill + editorial Roboto Slab headline directly above the article body.
  */
 @Composable
-fun PalabreArticleHeadline(
+fun OrbixArticleHeadline(
     title: String,
     publishedDate: Date,
     onClick: () -> Unit,
@@ -406,7 +407,7 @@ fun PalabreArticleHeadline(
  * (Readability / Keep unread / Share), and "Similar content" card deck.
  */
 @Composable
-fun PalabreArticleFooter(
+fun OrbixArticleFooter(
     isFullContent: Boolean,
     isUnread: Boolean,
     similarArticles: List<ArticleWithFeed>,
@@ -522,7 +523,7 @@ fun PalabreArticleFooter(
                         modifier = Modifier.padding(start = 8.dp, bottom = 14.dp),
                     )
                     similarArticles.forEach { similar ->
-                        PalabreHorizontalCard(
+                        OrbixHorizontalCard(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(bottom = 10.dp),
@@ -539,7 +540,7 @@ fun PalabreArticleFooter(
 }
 
 @Composable
-fun PalabreEmptyReadingPane() {
+fun OrbixEmptyReadingPane() {
     val colorScheme = MaterialTheme.colorScheme
     Box(
         modifier = Modifier

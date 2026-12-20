@@ -77,13 +77,6 @@ fun AddAccountsPage(
                             additionViewModel.showAddFeedlyAccountDialog()
                         },
                     ) {}
-                    SettingItem(
-                        enabled = false,
-                        title = stringResource(R.string.inoreader),
-                        desc = stringResource(R.string.inoreader_desc),
-                        iconPainter = painterResource(id = R.drawable.ic_inoreader),
-                        onClick = {},
-                    ) {}
                     Spacer(modifier = Modifier.height(24.dp))
                 }
                 item {

@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 108 108">
+  <title>Orbix App Icon (Rounded)</title>
+  <defs>
+    <clipPath id="orbix-squircle">
+      <rect width="108" height="108" rx="24" ry="24"/>
+    </clipPath>
+    <radialGradient id="orbix-bg" cx="72%" cy="22%" r="88%" fx="72%" fy="22%">
+      <stop offset="0%" stop-color="#1E5861"/>
+      <stop offset="48%" stop-color="#10292E"/>
+      <stop offset="100%" stop-color="#0B1011"/>
+    </radialGradient>
+    <linearGradient id="orbix-ring" x1="15%" y1="90%" x2="85%" y2="10%">
+      <stop offset="0%" stop-color="#4EBAC5"/>
+      <stop offset="100%" stop-color="#8FE5ED"/>
+    </linearGradient>
+    <linearGradient id="orbix-wave" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#5AC6D0"/>
+      <stop offset="100%" stop-color="#9BE9F0"/>
+    </linearGradient>
+    <radialGradient id="orbix-core" cx="38%" cy="35%" r="72%">
+      <stop offset="0%" stop-color="#D9EE94"/>
+      <stop offset="100%" stop-color="#B5CE66"/>
+    </radialGradient>
+  </defs>
+  <g clip-path="url(#orbix-squircle)">
+    <rect width="108" height="108" fill="url(#orbix-bg)"/>
+    <g transform="translate(54 54) scale(1.12) translate(-54 -54)">
+      <path d="M78.366,56.561 A24.500,24.500 0 1 1 51.439,29.634" fill="none" stroke="url(#orbix-ring)" stroke-width="8.0" stroke-linecap="round"/>
+      <path d="M54.984,39.934 A14.100,14.100 0 0 1 68.066,53.016" fill="none" stroke="url(#orbix-wave)" stroke-width="6.2" stroke-linecap="round" opacity="0.9"/>
+      <circle cx="54.0" cy="54.0" r="6.4" fill="url(#orbix-core)"/>
+    </g>
+    <rect x="0.6" y="0.6" width="106.8" height="106.8" rx="23.4" ry="23.4" fill="none" stroke="#72D6DF" stroke-opacity="0.16" stroke-width="1.2"/>
+  </g>
+</svg>

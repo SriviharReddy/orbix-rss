@@ -73,14 +73,6 @@ internal class PaywallFilterDatabase(
     fun shouldBlockNetwork(url: String, mainHost: String, kind: PaywallResourceKind): Boolean {
         if (networkUnrestricted.isEmpty() && networkByDomain.isEmpty()) return false
         val host = normalizeFilterHost(mainHost)
-        val candidates = LinkedHashSet<PaywallNetworkRule>(networkUnrestricted.size + 8)
-        candidates.addAll(networkUnrestricted)
-        if (host.isNotEmpty()) {
-            for (suffix in domainSuffixes(host)) {
-                networkByDomain[suffix]?.let { candidates.addAll(it) }
-            }
-        }
-        if (candidates.isEmpty()) return false
         val reqHost = filterHostFromUrl(url)
         val thirdParty = if (host.isEmpty() || reqHost.isEmpty()) {
             host.isEmpty()
@@ -90,16 +82,35 @@ internal class PaywallFilterDatabase(
         var blocked = false
         var importantBlock = false
         var excepted = false
-        for (rule in candidates) {
-            if (!rule.matchesDomain(host)) continue
-            if (!rule.matchesType(kind)) continue
-            if (!rule.matchesParty(thirdParty)) continue
-            if (!rule.regex.containsMatchIn(url)) continue
-            if (rule.exception) {
-                excepted = true
-            } else {
-                blocked = true
-                if (rule.important) importantBlock = true
+
+        fun eval(rules: List<PaywallNetworkRule>) {
+            for (i in rules.indices) {
+                val rule = rules[i]
+                if (rule.exception) {
+                    if (excepted || importantBlock) continue
+                } else if (importantBlock || (blocked && !rule.important)) {
+                    continue
+                }
+                if (!rule.matchesDomain(host)) continue
+                if (!rule.matchesType(kind)) continue
+                if (!rule.matchesParty(thirdParty)) continue
+                if (!rule.regex.containsMatchIn(url)) continue
+                if (rule.exception) {
+                    excepted = true
+                } else {
+                    blocked = true
+                    if (rule.important) importantBlock = true
+                }
+            }
+        }
+
+        if (networkUnrestricted.isNotEmpty()) {
+            eval(networkUnrestricted)
+        }
+        if (host.isNotEmpty() && networkByDomain.isNotEmpty()) {
+            for (suffix in domainSuffixes(host)) {
+                val bucket = networkByDomain[suffix] ?: continue
+                eval(bucket)
             }
         }
         return blocked && (importantBlock || !excepted)

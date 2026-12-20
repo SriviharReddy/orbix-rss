@@ -107,7 +107,7 @@ fun Content(
                             .verticalScroll(scrollState),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        PalabreHeroHeader(
+                        OrbixHeroHeader(
                             imgUrl = imgUrl,
                             feedName = feedName,
                             feedIconUrl = feedIconUrl,
@@ -120,7 +120,7 @@ fun Content(
                                 .then(maxWidthModifier)
                                 .background(colorScheme.surfaceContainer),
                         ) {
-                            PalabreArticleHeadline(
+                            OrbixArticleHeadline(
                                 title = title,
                                 publishedDate = publishedDate,
                                 onClick = openWebsite,
@@ -144,7 +144,7 @@ fun Content(
                                 }
                             }
                         }
-                        PalabreArticleFooter(
+                        OrbixArticleFooter(
                             isFullContent = isFullContent,
                             isUnread = isUnread,
                             similarArticles = similarArticles,
@@ -187,7 +187,7 @@ fun Content(
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             item(key = "hero") {
-                                PalabreHeroHeader(
+                                OrbixHeroHeader(
                                     imgUrl = imgUrl,
                                     feedName = feedName,
                                     feedIconUrl = feedIconUrl,
@@ -203,7 +203,7 @@ fun Content(
                                         .then(maxWidthModifier)
                                         .background(colorScheme.surfaceContainer),
                                 ) {
-                                    PalabreArticleHeadline(
+                                    OrbixArticleHeadline(
                                         title = title,
                                         publishedDate = publishedDate,
                                         onClick = openWebsite,
@@ -221,7 +221,7 @@ fun Content(
                             )
 
                             item(key = "footer") {
-                                PalabreArticleFooter(
+                                OrbixArticleFooter(
                                     isFullContent = isFullContent,
                                     isUnread = isUnread,
                                     similarArticles = similarArticles,

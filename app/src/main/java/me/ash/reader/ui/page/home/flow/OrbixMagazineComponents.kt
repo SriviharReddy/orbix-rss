@@ -5,6 +5,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -49,7 +50,6 @@ import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material.icons.rounded.RssFeed
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.UnfoldMore
 import androidx.compose.material3.Button
@@ -78,6 +78,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -87,6 +88,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -96,6 +98,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.size.Precision
 import coil.size.Scale
+import me.ash.reader.R
 import me.ash.reader.domain.data.Diff
 import me.ash.reader.domain.model.article.ArticleFlowItem
 import me.ash.reader.domain.model.article.ArticleWithFeed
@@ -106,7 +109,10 @@ import me.ash.reader.domain.model.group.GroupWithFeed
 import me.ash.reader.ui.component.FeedIcon
 import me.ash.reader.ui.component.base.RYAsyncImage
 import me.ash.reader.ui.component.base.SIZE_1000
-import me.ash.reader.ui.theme.PalabreColors
+import me.ash.reader.ui.component.base.SIZE_CARD_HALF
+import me.ash.reader.ui.component.base.SIZE_FAVICON
+import me.ash.reader.ui.component.base.SIZE_THUMB_SMALL
+import me.ash.reader.ui.theme.OrbixColors
 import me.ash.reader.ui.theme.RobotoSlabFontFamily
 import me.ash.reader.ui.theme.formatRelativeTime
 
@@ -128,7 +134,7 @@ fun filterDisplayLabel(filter: Filter): String = when (filter) {
  * tonal filter dropdown chip, and modern circular action button states.
  */
 @Composable
-fun PalabreTopBar(
+fun OrbixTopBar(
     appName: String = "Orbix",
     currentFilter: Filter,
     sortOldestFirst: Boolean,
@@ -379,7 +385,7 @@ fun PalabreTopBar(
  * smoothly auto-centering the active category pill as the user taps or swipes pages.
  */
 @Composable
-fun PalabreCategoryTabs(
+fun OrbixCategoryTabs(
     groups: List<Group>,
     selectedGroupId: String?,
     onSelectGroup: (Group?) -> Unit,
@@ -494,7 +500,7 @@ private fun CategoryPillTab(
  * stadium active row pills, and rounded capsule unread count badges.
  */
 @Composable
-fun PalabreDrawerContent(
+fun OrbixDrawerContent(
     accountName: String,
     currentFilter: Filter,
     selectedGroupId: String?,
@@ -529,35 +535,44 @@ fun PalabreDrawerContent(
                     .padding(top = 8.dp)
                     .clip(RoundedCornerShape(24.dp)),
             ) {
-                Canvas(modifier = Modifier.matchParentSize()) {
-                    drawRect(
-                        brush = Brush.linearGradient(
-                            colors = listOf(
-                                PalabreColors.PrimaryTealDeep,
-                                PalabreColors.PrimaryTealMid,
-                            ),
-                            start = Offset.Zero,
-                            end = Offset(size.width, size.height),
-                        )
-                    )
-                    val wave1 = Path().apply {
-                        moveTo(0f, size.height * 0.62f)
-                        cubicTo(
-                            size.width * 0.35f, size.height * 0.25f,
-                            size.width * 0.72f, size.height * 0.85f,
-                            size.width, size.height * 0.35f,
-                        )
-                        lineTo(size.width, size.height)
-                        lineTo(0f, size.height)
-                        close()
-                    }
-                    drawPath(wave1, color = PalabreColors.PrimaryTealLight.copy(alpha = 0.48f))
-                    drawCircle(
-                        color = PalabreColors.PrimaryTealHighlight.copy(alpha = 0.35f),
-                        radius = size.width * 0.36f,
-                        center = Offset(size.width * 0.9f, size.height * 0.12f),
-                    )
-                }
+                Spacer(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .drawWithCache {
+                            val bgBrush = Brush.linearGradient(
+                                colors = listOf(
+                                    OrbixColors.PrimaryTealDeep,
+                                    OrbixColors.PrimaryTealMid,
+                                ),
+                                start = Offset.Zero,
+                                end = Offset(size.width, size.height),
+                            )
+                            val wave1 = Path().apply {
+                                moveTo(0f, size.height * 0.62f)
+                                cubicTo(
+                                    size.width * 0.35f, size.height * 0.25f,
+                                    size.width * 0.72f, size.height * 0.85f,
+                                    size.width, size.height * 0.35f,
+                                )
+                                lineTo(size.width, size.height)
+                                lineTo(0f, size.height)
+                                close()
+                            }
+                            val waveColor = OrbixColors.PrimaryTealLight.copy(alpha = 0.48f)
+                            val circleColor = OrbixColors.PrimaryTealHighlight.copy(alpha = 0.35f)
+                            val circleRadius = size.width * 0.36f
+                            val circleCenter = Offset(size.width * 0.9f, size.height * 0.12f)
+                            onDrawBehind {
+                                drawRect(brush = bgBrush)
+                                drawPath(wave1, color = waveColor)
+                                drawCircle(
+                                    color = circleColor,
+                                    radius = circleRadius,
+                                    center = circleCenter,
+                                )
+                            }
+                        }
+                )
 
                 Column(
                     modifier = Modifier
@@ -575,20 +590,22 @@ fun PalabreDrawerContent(
                                 .size(50.dp)
                                 .clip(RoundedCornerShape(16.dp))
                                 .background(
-                                    Brush.linearGradient(
+                                    Brush.radialGradient(
                                         colors = listOf(
-                                            colorScheme.secondary,
-                                            colorScheme.primary,
-                                        )
+                                            Color(0xFF1E5861),
+                                            Color(0xFF10292E),
+                                            Color(0xFF0B1011),
+                                        ),
+                                        center = Offset(72f, 22f),
+                                        radius = 120f,
                                     )
                                 ),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Icon(
-                                imageVector = Icons.Rounded.RssFeed,
+                            Image(
+                                painter = painterResource(R.drawable.ic_orbix_mark),
                                 contentDescription = "Orbix RSS",
-                                tint = colorScheme.onPrimary,
-                                modifier = Modifier.size(26.dp),
+                                modifier = Modifier.size(30.dp),
                             )
                         }
 
@@ -920,7 +937,7 @@ private fun DrawerActionRow(
  * Editorial row specification preserving the exact magazine rhythm:
  * [Pair, Horizontal, Hero, Pair, Horizontal, Horizontal, Hero] repeating.
  */
-private sealed interface MagazineRow {
+sealed interface MagazineRow {
     data class Pair(
         val left: IndexedArticle,
         val right: IndexedArticle?,
@@ -945,10 +962,51 @@ private val MagazinePattern = listOf(
     "HERO",
 )
 
-fun LazyListScope.palabreMagazineList(
+fun buildMagazineRows(
     articles: List<IndexedArticle>,
-    diffMap: Map<String, Diff>,
     singleColumn: Boolean = false,
+): List<MagazineRow> = buildList(articles.size) {
+    if (singleColumn) {
+        articles.forEach { add(MagazineRow.Horizontal(it)) }
+    } else {
+        var i = 0
+        var step = 0
+        while (i < articles.size) {
+            val slot = MagazinePattern[step % MagazinePattern.size]
+            val current = articles[i]
+            val hasImage = !current.articleWithFeed.article.img.isNullOrBlank()
+            when (slot) {
+                "PAIR" -> {
+                    val next = articles.getOrNull(i + 1)
+                    if (next != null) {
+                        add(MagazineRow.Pair(current, next))
+                        i += 2
+                    } else {
+                        add(MagazineRow.Horizontal(current))
+                        i += 1
+                    }
+                }
+                "HERO" -> {
+                    if (hasImage) {
+                        add(MagazineRow.Hero(current))
+                    } else {
+                        add(MagazineRow.Horizontal(current))
+                    }
+                    i += 1
+                }
+                else -> {
+                    add(MagazineRow.Horizontal(current))
+                    i += 1
+                }
+            }
+            step++
+        }
+    }
+}
+
+fun LazyListScope.orbixMagazineList(
+    rows: List<MagazineRow>,
+    diffMap: Map<String, Diff>,
     selectedArticleId: String? = null,
     onClick: (ArticleWithFeed, Int) -> Unit,
     onLongClick: (ArticleWithFeed, Int) -> Unit = { _, _ -> },
@@ -959,45 +1017,6 @@ fun LazyListScope.palabreMagazineList(
     onShare: (ArticleWithFeed) -> Unit,
     onTriggerLoad: (Int) -> Unit,
 ) {
-    val rows = buildList {
-        if (singleColumn) {
-            articles.forEach { add(MagazineRow.Horizontal(it)) }
-        } else {
-            var i = 0
-            var step = 0
-            while (i < articles.size) {
-                val slot = MagazinePattern[step % MagazinePattern.size]
-                val current = articles[i]
-                val hasImage = !current.articleWithFeed.article.img.isNullOrBlank()
-                when (slot) {
-                    "PAIR" -> {
-                        val next = articles.getOrNull(i + 1)
-                        if (next != null) {
-                            add(MagazineRow.Pair(current, next))
-                            i += 2
-                        } else {
-                            add(MagazineRow.Horizontal(current))
-                            i += 1
-                        }
-                    }
-                    "HERO" -> {
-                        if (hasImage) {
-                            add(MagazineRow.Hero(current))
-                        } else {
-                            add(MagazineRow.Horizontal(current))
-                        }
-                        i += 1
-                    }
-                    else -> {
-                        add(MagazineRow.Horizontal(current))
-                        i += 1
-                    }
-                }
-                step++
-            }
-        }
-    }
-
     items(
         items = rows,
         key = { row ->
@@ -1017,8 +1036,10 @@ fun LazyListScope.palabreMagazineList(
     ) { row ->
         when (row) {
             is MagazineRow.Pair -> {
-                onTriggerLoad(row.left.pagingIndex)
-                row.right?.let { onTriggerLoad(it.pagingIndex) }
+                LaunchedEffect(row.left.pagingIndex, row.right?.pagingIndex) {
+                    onTriggerLoad(row.left.pagingIndex)
+                    row.right?.let { onTriggerLoad(it.pagingIndex) }
+                }
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1029,7 +1050,7 @@ fun LazyListScope.palabreMagazineList(
                 ) {
                     val leftUnread = diffMap[row.left.articleWithFeed.article.id]?.isUnread
                         ?: row.left.articleWithFeed.article.isUnread
-                    PalabreVerticalCard(
+                    OrbixVerticalCard(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight(),
@@ -1046,7 +1067,7 @@ fun LazyListScope.palabreMagazineList(
                     if (row.right != null) {
                         val rightUnread = diffMap[row.right.articleWithFeed.article.id]?.isUnread
                             ?: row.right.articleWithFeed.article.isUnread
-                        PalabreVerticalCard(
+                        OrbixVerticalCard(
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxHeight(),
@@ -1067,10 +1088,12 @@ fun LazyListScope.palabreMagazineList(
             }
 
             is MagazineRow.Horizontal -> {
-                onTriggerLoad(row.item.pagingIndex)
+                LaunchedEffect(row.item.pagingIndex) {
+                    onTriggerLoad(row.item.pagingIndex)
+                }
                 val isUnread = diffMap[row.item.articleWithFeed.article.id]?.isUnread
                     ?: row.item.articleWithFeed.article.isUnread
-                PalabreHorizontalCard(
+                OrbixHorizontalCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 8.dp)
@@ -1089,10 +1112,12 @@ fun LazyListScope.palabreMagazineList(
             }
 
             is MagazineRow.Hero -> {
-                onTriggerLoad(row.item.pagingIndex)
+                LaunchedEffect(row.item.pagingIndex) {
+                    onTriggerLoad(row.item.pagingIndex)
+                }
                 val isUnread = diffMap[row.item.articleWithFeed.article.id]?.isUnread
                     ?: row.item.articleWithFeed.article.isUnread
-                PalabreHeroCard(
+                OrbixHeroCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 8.dp)
@@ -1131,7 +1156,7 @@ fun collectIndexedArticles(
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun PalabreVerticalCard(
+private fun OrbixVerticalCard(
     modifier: Modifier = Modifier,
     articleWithFeed: ArticleWithFeed,
     isUnread: Boolean,
@@ -1179,7 +1204,7 @@ private fun PalabreVerticalCard(
                     data = article.img,
                     scale = Scale.FILL,
                     precision = Precision.INEXACT,
-                    size = SIZE_1000,
+                    size = SIZE_CARD_HALF,
                     contentScale = ContentScale.Crop,
                 )
             } else {
@@ -1211,10 +1236,10 @@ private fun PalabreVerticalCard(
                     modifier = Modifier.padding(end = 6.dp),
                 )
                 Spacer(modifier = Modifier.height(6.dp))
-                PalabreCardFooter(
+                OrbixCardFooter(
                     feedName = feed.name,
                     feedIconUrl = feed.icon,
-                    timeText = formatRelativeTime(article.date),
+                    timeText = remember(article.date.time) { formatRelativeTime(article.date) },
                     isUnread = isUnread,
                     isStarred = article.isStarred,
                     onToggleStarred = onToggleStarred,
@@ -1231,7 +1256,7 @@ private fun PalabreVerticalCard(
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun PalabreHorizontalCard(
+fun OrbixHorizontalCard(
     modifier: Modifier = Modifier,
     articleWithFeed: ArticleWithFeed,
     isUnread: Boolean,
@@ -1292,7 +1317,7 @@ fun PalabreHorizontalCard(
                     data = article.img,
                     scale = Scale.FILL,
                     precision = Precision.INEXACT,
-                    size = SIZE_1000,
+                    size = SIZE_THUMB_SMALL,
                     contentScale = ContentScale.Crop,
                 )
             }
@@ -1315,10 +1340,10 @@ fun PalabreHorizontalCard(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(end = 6.dp),
                 )
-                PalabreCardFooter(
+                OrbixCardFooter(
                     feedName = feed.name,
                     feedIconUrl = feed.icon,
-                    timeText = formatRelativeTime(article.date),
+                    timeText = remember(article.date.time) { formatRelativeTime(article.date) },
                     isUnread = isUnread,
                     isStarred = article.isStarred,
                     showMenu = showMenu,
@@ -1335,7 +1360,7 @@ fun PalabreHorizontalCard(
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun PalabreHeroCard(
+private fun OrbixHeroCard(
     modifier: Modifier = Modifier,
     articleWithFeed: ArticleWithFeed,
     isUnread: Boolean,
@@ -1405,10 +1430,10 @@ private fun PalabreHeroCard(
                     modifier = Modifier.padding(end = 8.dp),
                 )
                 Spacer(modifier = Modifier.height(7.dp))
-                PalabreCardFooter(
+                OrbixCardFooter(
                     feedName = feed.name,
                     feedIconUrl = feed.icon,
-                    timeText = formatRelativeTime(article.date),
+                    timeText = remember(article.date.time) { formatRelativeTime(article.date) },
                     isUnread = isUnread,
                     isStarred = article.isStarred,
                     onToggleStarred = onToggleStarred,
@@ -1463,7 +1488,7 @@ private fun FallbackImageBanner(
 }
 
 @Composable
-private fun PalabreCardFooter(
+private fun OrbixCardFooter(
     feedName: String,
     feedIconUrl: String?,
     timeText: String,
@@ -1647,12 +1672,15 @@ fun SquareFeedIcon(
             modifier = Modifier
                 .size(size)
                 .clip(FeedIconShape)
-                .background(PalabreColors.FaviconBackdrop),
+                .background(OrbixColors.FaviconBackdrop),
             contentAlignment = Alignment.Center,
         ) {
             RYAsyncImage(
                 modifier = Modifier.fillMaxSize(),
                 data = iconUrl,
+                size = SIZE_FAVICON,
+                scale = Scale.FILL,
+                precision = Precision.INEXACT,
                 contentDescription = feedName,
                 contentScale = ContentScale.Fit,
             )
@@ -1664,7 +1692,7 @@ fun SquareFeedIcon(
  * Lightweight Material 3 tonal placeholder shown on adjacent pager pages during category swipes.
  */
 @Composable
-fun PalabreMagazineSkeleton() {
+fun OrbixMagazineSkeleton() {
     val colorScheme = MaterialTheme.colorScheme
     val shimmerColor = colorScheme.surfaceContainerHighest
     Column(
@@ -1784,7 +1812,7 @@ fun PalabreMagazineSkeleton() {
 }
 
 @Composable
-fun PalabreEmptyState(
+fun OrbixEmptyState(
     hasFeeds: Boolean,
     isStarredFilter: Boolean,
     onAddFeed: () -> Unit,
@@ -1811,16 +1839,25 @@ fun PalabreEmptyState(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(64.dp)
+                        .size(68.dp)
                         .clip(RoundedCornerShape(20.dp))
-                        .background(colorScheme.primaryContainer),
+                        .background(
+                            Brush.radialGradient(
+                                colors = listOf(
+                                    Color(0xFF1E5861),
+                                    Color(0xFF10292E),
+                                    Color(0xFF0B1011),
+                                ),
+                                center = Offset(96f, 28f),
+                                radius = 150f,
+                            )
+                        ),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.RssFeed,
-                        contentDescription = null,
-                        tint = colorScheme.onPrimaryContainer,
-                        modifier = Modifier.size(32.dp),
+                    Image(
+                        painter = painterResource(R.drawable.ic_orbix_mark),
+                        contentDescription = "Orbix",
+                        modifier = Modifier.size(40.dp),
                     )
                 }
                 Spacer(modifier = Modifier.height(18.dp))

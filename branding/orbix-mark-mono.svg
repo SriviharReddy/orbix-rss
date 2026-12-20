@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 64 64" fill="none">
+  <title>Orbix Mark (Monochrome)</title>
+  <g transform="translate(32 32) scale(0.96) translate(-54 -54)">
+    <path d="M78.366,56.561 A24.500,24.500 0 1 1 51.439,29.634" fill="none" stroke="currentColor" stroke-width="8.0" stroke-linecap="round"/>
+    <path d="M54.984,39.934 A14.100,14.100 0 0 1 68.066,53.016" fill="none" stroke="currentColor" stroke-width="6.2" stroke-linecap="round" opacity="0.72"/>
+    <circle cx="54.0" cy="54.0" r="6.4" fill="currentColor"/>
+  </g>
+</svg>

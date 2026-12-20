@@ -7,20 +7,21 @@ import androidx.activity.compose.ManagedActivityResultLauncher
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.ReportGmailerrorred
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -37,6 +38,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.ClipEntry
@@ -54,8 +56,6 @@ import me.ash.reader.R
 import me.ash.reader.domain.data.Log
 import me.ash.reader.domain.service.SyncWorker.Companion.ONETIME_WORK_TAG
 import me.ash.reader.domain.service.SyncWorker.Companion.PERIODIC_WORK_TAG
-import me.ash.reader.infrastructure.preference.OpenLinkPreference
-import me.ash.reader.ui.component.base.Banner
 import me.ash.reader.ui.component.base.DisplayText
 import me.ash.reader.ui.component.base.FeedbackIconButton
 import me.ash.reader.ui.component.base.RYDialog
@@ -65,7 +65,6 @@ import me.ash.reader.ui.ext.DateFormat
 import me.ash.reader.ui.ext.MimeType
 import me.ash.reader.ui.ext.collectAsStateValue
 import me.ash.reader.ui.ext.getCurrentVersion
-import me.ash.reader.ui.ext.openURL
 import me.ash.reader.ui.ext.toString
 import me.ash.reader.ui.page.settings.SettingItem
 import me.ash.reader.ui.theme.palette.onLight
@@ -75,7 +74,6 @@ import me.ash.reader.ui.theme.palette.onLight
 fun TroubleshootingPage(onBack: () -> Unit, viewModel: TroubleshootingViewModel = hiltViewModel()) {
     val context = LocalContext.current
     val hapticFeedback = LocalHapticFeedback.current
-    val scope = rememberCoroutineScope()
     val uiState = viewModel.troubleshootingUiState.collectAsStateValue()
     var byteArray by remember { mutableStateOf(ByteArray(0)) }
 
@@ -86,10 +84,10 @@ fun TroubleshootingPage(onBack: () -> Unit, viewModel: TroubleshootingViewModel 
     val exportLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(MimeType.JSON)) {
             result ->
-            viewModel.exportPreferencesAsJSON(context) { byteArray ->
+            viewModel.exportPreferencesAsJSON(context) { bytes ->
                 result?.let { uri ->
                     context.contentResolver.openOutputStream(uri)?.use { outputStream ->
-                        outputStream.write(byteArray)
+                        outputStream.write(bytes)
                     }
                 }
             }
@@ -127,88 +125,75 @@ fun TroubleshootingPage(onBack: () -> Unit, viewModel: TroubleshootingViewModel 
             )
         },
         content = {
-            LazyColumn {
-                item {
-                    DisplayText(text = stringResource(R.string.troubleshooting), desc = "")
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Banner(
-                        title = stringResource(R.string.bug_report),
-                        icon = Icons.Outlined.Info,
-                        action = {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
-                                contentDescription = stringResource(R.string.go_to),
-                            )
-                        },
-                    ) {
-                        context.openURL(
-                            context.getString(R.string.issue_tracer_url),
-                            OpenLinkPreference.AutoPreferCustomTabs,
-                        )
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                LazyColumn(modifier = Modifier.widthIn(max = 720.dp).fillMaxSize()) {
+                    item {
+                        DisplayText(text = stringResource(R.string.troubleshooting_orbix), desc = "")
                     }
-                    Spacer(modifier = Modifier.height(16.dp))
-                }
-                item {
-                    Spacer(modifier = Modifier.height(24.dp))
-                    Subtitle(
-                        modifier = Modifier.padding(horizontal = 24.dp),
-                        text = stringResource(R.string.app_preferences),
-                    )
-                    SettingItem(
-                        title = stringResource(R.string.import_from_json),
-                        onClick = { importLauncher.launch(arrayOf(MimeType.ANY)) },
-                    ) {}
-                    SettingItem(
-                        title = stringResource(R.string.export_as_json),
-                        onClick = { preferenceFileLauncher(context, exportLauncher) },
-                    ) {}
-                    Spacer(modifier = Modifier.height(24.dp))
-                }
-                item {
-                    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Worker infos")
-                }
-                items(onetimeWorkerInfos) {
-                    WorkInfo(
-                        tags = it.tags,
-                        state = it.state,
-                        nextScheduledMillis = it.nextScheduleTimeMillis,
-                    )
-                }
-                items(periodicWorkerInfos) {
-                    WorkInfo(
-                        tags = it.tags,
-                        state = it.state,
-                        nextScheduledMillis = it.nextScheduleTimeMillis,
-                    )
-                }
-                if (syncLogList.isNotEmpty()) {
                     item {
                         Subtitle(
-                            modifier = Modifier.padding(horizontal = 24.dp).padding(top = 24.dp),
-                            text = "Sync errors",
+                            modifier = Modifier.padding(horizontal = 24.dp),
+                            text = stringResource(R.string.app_preferences),
+                        )
+                        SettingItem(
+                            title = stringResource(R.string.import_from_json),
+                            onClick = { importLauncher.launch(arrayOf(MimeType.ANY)) },
+                        ) {}
+                        SettingItem(
+                            title = stringResource(R.string.export_as_json),
+                            onClick = { preferenceFileLauncher(context, exportLauncher) },
+                        ) {}
+                        Spacer(modifier = Modifier.height(24.dp))
+                    }
+                    item {
+                        Subtitle(
+                            modifier = Modifier.padding(horizontal = 24.dp),
+                            text = "Worker infos",
                         )
                     }
-                    items(syncLogList) { SyncLogItem(log = it) }
-                    item {
-                        Button(
-                            modifier = Modifier.padding(vertical = 12.dp, horizontal = 24.dp),
-                            onClick = {
-                                viewModel.clearSyncLogs()
-                                syncLogList.clear()
-                                hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
-                            },
-                            shapes = ButtonDefaults.shapes(),
-                        ) {
-                            Text(stringResource(R.string.clear))
+                    items(onetimeWorkerInfos) {
+                        WorkInfo(
+                            tags = it.tags,
+                            state = it.state,
+                            nextScheduledMillis = it.nextScheduleTimeMillis,
+                        )
+                    }
+                    items(periodicWorkerInfos) {
+                        WorkInfo(
+                            tags = it.tags,
+                            state = it.state,
+                            nextScheduledMillis = it.nextScheduleTimeMillis,
+                        )
+                    }
+                    if (syncLogList.isNotEmpty()) {
+                        item {
+                            Subtitle(
+                                modifier = Modifier.padding(horizontal = 24.dp).padding(top = 24.dp),
+                                text = "Sync errors",
+                            )
+                        }
+                        items(syncLogList) { SyncLogItem(log = it) }
+                        item {
+                            Button(
+                                modifier = Modifier.padding(vertical = 12.dp, horizontal = 24.dp),
+                                onClick = {
+                                    viewModel.clearSyncLogs()
+                                    syncLogList.clear()
+                                    hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
+                                },
+                                shapes = ButtonDefaults.shapes(),
+                            ) {
+                                Text(stringResource(R.string.clear))
+                            }
                         }
                     }
-                }
 
-                item {
-                    Spacer(modifier = Modifier.height(24.dp))
-                    Spacer(
-                        modifier = Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars)
-                    )
+                    item {
+                        Spacer(modifier = Modifier.height(24.dp))
+                        Spacer(
+                            modifier = Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars)
+                        )
+                    }
                 }
             }
         },
@@ -248,7 +233,7 @@ private fun preferenceFileLauncher(
     launcher: ManagedActivityResultLauncher<String, Uri?>,
 ) {
     launcher.launch(
-        "Read-You-" +
+        "Orbix-" +
             "${context.getCurrentVersion()}-settings-" +
             "${Date().toString(DateFormat.YYYY_MM_DD_DASH_HH_MM_SS_DASH)}.json"
     )

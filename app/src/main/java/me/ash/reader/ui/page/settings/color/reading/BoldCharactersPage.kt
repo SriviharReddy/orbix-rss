@@ -3,13 +3,16 @@ package me.ash.reader.ui.page.settings.color.reading
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -25,8 +28,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import me.ash.reader.R
-import me.ash.reader.infrastructure.preference.LocalOpenLink
-import me.ash.reader.infrastructure.preference.LocalOpenLinkSpecificBrowser
 import me.ash.reader.infrastructure.preference.LocalReadingBoldCharacters
 import me.ash.reader.infrastructure.preference.not
 import me.ash.reader.ui.component.base.Banner
@@ -43,9 +44,6 @@ fun BoldCharactersPage(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val openLink = LocalOpenLink.current
-    val openLinkSpecificBrowser = LocalOpenLinkSpecificBrowser.current
-
     val boldCharacters = LocalReadingBoldCharacters.current
 
     RYScaffold(
@@ -59,7 +57,8 @@ fun BoldCharactersPage(
             )
         },
         content = {
-            LazyColumn {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+            LazyColumn(modifier = Modifier.widthIn(max = 720.dp).fillMaxSize()) {
                 item {
                     DisplayText(text = stringResource(R.string.bold_characters), desc = "")
                 }
@@ -104,6 +103,7 @@ fun BoldCharactersPage(
                     Spacer(modifier = Modifier.height(24.dp))
                     Spacer(modifier = Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
                 }
+            }
             }
         }
     )

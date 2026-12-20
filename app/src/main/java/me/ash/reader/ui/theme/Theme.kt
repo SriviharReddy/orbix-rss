@@ -65,7 +65,7 @@ fun AppTheme(
             LocalTextStyle provides LocalTextStyle.current.applyTextDirection(),
         ) {
             val lightColors = orbixLightColorScheme()
-            val darkColors = palabreDarkColorScheme()
+            val darkColors = orbixDarkColorScheme()
             MaterialTheme(
                 motionScheme = MotionScheme.expressive(),
                 colorScheme = if (useDarkTheme) darkColors else lightColors,

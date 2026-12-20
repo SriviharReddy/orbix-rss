@@ -79,6 +79,9 @@ constructor(
     val groupWithFeedsListFlow = groupWithFeedsListUseCase.groupWithFeedListFlow
     val accountFlow = accountService.currentAccountFlow
 
+    fun categoryPagerFlow(groupId: String?, filterState: FilterState) =
+        articleListUseCase.categoryPagerFlow(groupId, filterState)
+
     fun refreshFilterAfterSortChange() {
         val current = filterStateUseCase.filterStateFlow.value
         filterStateUseCase.updateFilterState(
@@ -299,22 +302,20 @@ constructor(
             val snapshotList = articleListUseCase.itemSnapshotList
 
             val itemByIndex =
-                listIndex?.let { snapshotList.getOrNull(it) as? ArticleFlowItem.Article }
+                listIndex
+                    ?.let { snapshotList.getOrNull(it) as? ArticleFlowItem.Article }
+                    ?.takeIf { it.articleWithFeed.article.id == articleId }
 
             val itemFromList =
-                if (itemByIndex != null && itemByIndex.articleWithFeed.article.id != articleId) {
-                    itemByIndex
-                } else {
-                    snapshotList.find { item ->
+                itemByIndex
+                    ?: (snapshotList.find { item ->
                         item is ArticleFlowItem.Article &&
                             item.articleWithFeed.article.id == articleId
-                    } as? ArticleFlowItem.Article
-                }
+                    } as? ArticleFlowItem.Article)
 
             val item =
-                itemByIndex?.articleWithFeed
-                    ?: (itemFromList?.articleWithFeed
-                        ?: rssService.get().findArticleById(articleId)!!)
+                itemFromList?.articleWithFeed
+                    ?: rssService.get().findArticleById(articleId)!!
 
             if (diffMapHolder.checkIfUnread(item)) {
                 diffMapHolder.updateDiff(item, isUnread = false)

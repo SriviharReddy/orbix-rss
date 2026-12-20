@@ -13,8 +13,13 @@ import androidx.compose.material3.adaptive.layout.calculatePaneScaffoldDirective
 import androidx.compose.material3.adaptive.navigation.rememberListDetailPaneScaffoldNavigator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
@@ -80,6 +85,7 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
             isDestinationHistoryAware = false,
         )
     val appScope = rememberCoroutineScope()
+    var pendingReaderArticle by remember { mutableStateOf<ArticleData?>(null) }
 
     SharedTransitionLayout {
         NavDisplay(
@@ -132,8 +138,22 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
                         NavEntry(key) {
                             val key = rememberSaveable(saver = Route.Reading.Saver) { key }
 
-                            LaunchedEffect(key) {
-                                if (key.articleId != null) {
+                            LaunchedEffect(key, pendingReaderArticle) {
+                                val target = pendingReaderArticle
+                                if (target != null) {
+                                    try {
+                                        withFrameNanos { }
+                                        delay(50L)
+                                        navigator.navigateTo(
+                                            pane = ListDetailPaneScaffoldRole.Detail,
+                                            contentKey = target,
+                                        )
+                                    } finally {
+                                        if (pendingReaderArticle == target) {
+                                            pendingReaderArticle = null
+                                        }
+                                    }
+                                } else if (key.articleId != null) {
                                     delay(50L)
                                     navigator.navigateTo(
                                         ListDetailPaneScaffoldRole.Detail,
@@ -181,16 +201,14 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
                                 },
                                 onOpenInReaderMode = key.articleId?.let { articleId ->
                                     {
+                                        pendingReaderArticle = ArticleData(
+                                            articleId = articleId,
+                                            listIndex = key.listIndex,
+                                            openInReaderMode = true,
+                                        )
                                         backStack.removeLastOrNull()
-                                        appScope.launch {
-                                            navigator.navigateTo(
-                                                pane = ListDetailPaneScaffoldRole.Detail,
-                                                contentKey = ArticleData(
-                                                    articleId = articleId,
-                                                    listIndex = key.listIndex,
-                                                    openInReaderMode = true,
-                                                ),
-                                            )
+                                        if (backStack.lastOrNull() !is Route.Reading) {
+                                            backStack.add(Route.Reading(articleId))
                                         }
                                     }
                                 },
@@ -231,6 +249,7 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
                                 onBack = onBack,
                                 navigateToAccounts = { backStack.add(Route.Accounts) },
                                 navigateToColorAndStyle = { backStack.add(Route.ColorAndStyle) },
+                                navigateToReadingStyle = { backStack.add(Route.ReadingPageStyle) },
                                 navigateToInteraction = { backStack.add(Route.Interaction) },
                                 navigateToLanguages = { backStack.add(Route.Languages) },
                                 navigateToTroubleshooting = {

@@ -23,14 +23,14 @@ import me.ash.reader.ui.ext.getCustomTabsPackages
 import me.ash.reader.ui.ext.getDefaultBrowserInfo
 import me.ash.reader.ui.ext.showToast
 import me.ash.reader.ui.theme.orbixLightColorScheme
-import me.ash.reader.ui.theme.palabreDarkColorScheme
+import me.ash.reader.ui.theme.orbixDarkColorScheme
 
 @Composable
 internal fun ProvideUriHandler(content: @Composable () -> Unit) {
     val settings = LocalSettings.current
     val context = LocalContext.current
     val isDark = LocalDarkTheme.current.isDarkTheme()
-    val colorScheme = if (isDark) palabreDarkColorScheme() else orbixLightColorScheme()
+    val colorScheme = if (isDark) orbixDarkColorScheme() else orbixLightColorScheme()
     CompositionLocalProvider(
         LocalUriHandler provides
             AppUriHandler(

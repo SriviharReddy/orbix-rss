@@ -7,6 +7,7 @@ import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -28,6 +29,7 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -42,6 +44,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -116,9 +119,7 @@ fun FlowPage(
     var markAsRead by remember { mutableStateOf(false) }
     var onSearch by rememberSaveable { mutableStateOf(false) }
 
-    val listState = rememberSaveable(pagerData, saver = LazyListState.Saver) {
-        LazyListState(0, 0)
-    }
+    val pageListStates = remember { mutableMapOf<Int, LazyListState>() }
 
     // Collapsing top bar offset (collapses M3 TopBar while keeping CategoryTabs pinned)
     val topBarHeightPx = with(density) { 54.dp.toPx() }
@@ -209,7 +210,16 @@ fun FlowPage(
     val latestFilterState by rememberUpdatedState(filterUiState)
     val latestGroups by rememberUpdatedState(groups)
 
-    // Sync pager -> filter when the user swipes horizontally between categories
+    // Sync pager -> filter when the user swipes horizontally between categories.
+    // Because each category page has its own cached pager flow, content is already loaded during the drag;
+    // syncing on settledPage commits the filter for ReadingPage / sync / mark-as-read with zero flicker.
+    LaunchedEffect(pagerState) {
+        snapshotFlow { pagerState.currentPage }
+            .distinctUntilChanged()
+            .collect {
+                topBarOffsetPx = 0f
+            }
+    }
     LaunchedEffect(pagerState) {
         snapshotFlow { pagerState.settledPage }
             .distinctUntilChanged()
@@ -219,7 +229,6 @@ fun FlowPage(
                 val targetGroup = if (settledPage == 0) null else latestGroups.getOrNull(settledPage - 1)
                 if (settledPage != 0 && targetGroup == null) return@collect
                 if (currentFilter.group?.id != targetGroup?.id) {
-                    topBarOffsetPx = 0f
                     viewModel.changeFilter(currentFilter.copy(group = targetGroup, feed = null))
                 }
             }
@@ -235,8 +244,60 @@ fun FlowPage(
         }
     }
 
-    val pagingItems = pagerData.pager.collectAsLazyPagingItems()
     val pullToRefreshState = rememberPullToRefreshState()
+    val useCategoryPaging = filterUiState.feed == null && filterUiState.searchContent.isNullOrBlank()
+    val activeAccountId = viewModel.accountFlow.collectAsStateValue()?.id
+    val savedScrollPositions = remember { mutableMapOf<String, Pair<Int, Int>>() }
+
+    val onArticleClick: (ArticleWithFeed, Int) -> Unit = remember(openLink, openLinkSpecificBrowser) {
+        { articleWithFeed, index ->
+            if (articleWithFeed.feed.isBrowser) {
+                viewModel.diffMapHolder.updateDiff(
+                    articleWithFeed,
+                    isUnread = false,
+                )
+                context.openURL(
+                    articleWithFeed.article.link,
+                    openLink,
+                    openLinkSpecificBrowser,
+                )
+            } else {
+                navigateToArticle(articleWithFeed.article.id, index, false)
+            }
+        }
+    }
+
+    val onArticleLongClick: (ArticleWithFeed, Int) -> Unit = remember(onOpenInBrowser) {
+        { articleWithFeed, index ->
+            viewModel.diffMapHolder.updateDiff(
+                articleWithFeed,
+                isUnread = false,
+            )
+            onOpenInBrowser(
+                Route.WebBrowser(
+                    url = articleWithFeed.article.link,
+                    title = articleWithFeed.article.title,
+                    articleId = articleWithFeed.article.id,
+                    listIndex = index,
+                    feedName = articleWithFeed.feed.name,
+                    feedIcon = articleWithFeed.feed.icon,
+                    author = articleWithFeed.article.author,
+                    publishedMillis = articleWithFeed.article.date.time,
+                    isStarred = articleWithFeed.article.isStarred,
+                )
+            )
+        }
+    }
+
+    val onAddFeedAction: () -> Unit = remember(subscribeViewModel) {
+        { subscribeViewModel.showDrawer() }
+    }
+    val onRefreshAction: () -> Unit = remember(viewModel) {
+        { viewModel.sync() }
+    }
+    val onLoadSampleFeedsAction: () -> Unit = remember(subscribeViewModel) {
+        { subscribeViewModel.loadSampleFeeds() }
+    }
 
     val colorScheme = MaterialTheme.colorScheme
     Column(
@@ -261,34 +322,34 @@ fun FlowPage(
                     .fillMaxWidth()
                     .nestedScroll(nestedScrollConnection),
             ) {
-                val indexedArticles = collectIndexedArticles(
-                    itemCount = pagingItems.itemCount,
-                    peek = { idx -> pagingItems.peek(idx) },
-                )
-
-                val visibleHeaderHeightDp = with(density) {
-                    (topBarHeightPx + topBarOffsetPx).toDp() + 46.dp
-                }
-
-                // Feed body
+                // Feed body — constant padding avoids relayout/recomposition of the list on every scroll pixel
+                val topBarHeightDp = 54.dp
                 PullToRefreshBox(
                     state = pullToRefreshState,
                     isRefreshing = isSyncing,
                     onRefresh = { viewModel.sync() },
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(top = visibleHeaderHeightDp),
+                        .padding(top = 46.dp),
                     indicator = {
                         PullToRefreshDefaults.Indicator(
                             state = pullToRefreshState,
                             isRefreshing = isSyncing,
                             containerColor = colorScheme.surfaceContainerHigh,
                             color = colorScheme.primary,
-                            modifier = Modifier.align(Alignment.TopCenter),
+                            modifier = Modifier
+                                .align(Alignment.TopCenter)
+                                .graphicsLayer {
+                                    translationY = topBarHeightPx + topBarOffsetPx
+                                },
                         )
                     },
                 ) {
-                    Column(modifier = Modifier.fillMaxSize()) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(top = if (onSearch || markAsRead) topBarHeightDp else 0.dp),
+                    ) {
                         RYExtensibleVisibility(modifier = Modifier.zIndex(1f), visible = onSearch) {
                             BackHandler(onSearch) { onSearch = false }
                             SearchBar(
@@ -337,97 +398,56 @@ fun FlowPage(
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxWidth(),
-                            beyondViewportPageCount = 0,
+                            beyondViewportPageCount = 1,
                             userScrollEnabled = groups.isNotEmpty() && !onSearch && filterUiState.feed == null,
                             key = { page ->
                                 if (page == 0) "__all__" else groups.getOrNull(page - 1)?.id ?: "__page_$page"
                             },
                         ) { page ->
-                            if (page != selectedTabIndex) {
-                                PalabreMagazineSkeleton()
-                            } else {
-                                val isInitialLoading = pagingItems.loadState.refresh is LoadState.Loading
-                                if (indexedArticles.isEmpty() && !isInitialLoading) {
-                                    PalabreEmptyState(
-                                        hasFeeds = hasFeeds,
-                                        isStarredFilter = filterUiState.filter.isStarred(),
-                                        onAddFeed = { subscribeViewModel.showDrawer() },
-                                        onRefresh = { viewModel.sync() },
-                                        onLoadSampleFeeds = { subscribeViewModel.loadSampleFeeds() },
-                                    )
+                            val pageGroupId = if (page == 0) null else groups.getOrNull(page - 1)?.id
+                            val pageKey = pageGroupId ?: "__all__"
+                            val pageFlow = remember(
+                                useCategoryPaging,
+                                pageGroupId,
+                                activeAccountId,
+                                filterUiState.filter.index,
+                                sortPreference.value,
+                                if (useCategoryPaging) null else pagerData.pager,
+                            ) {
+                                if (useCategoryPaging) {
+                                    viewModel.categoryPagerFlow(pageGroupId, filterUiState)
                                 } else {
-                                    LazyColumn(
-                                        modifier = Modifier
-                                            .fillMaxSize()
-                                            .background(colorScheme.background),
-                                        state = listState,
-                                    ) {
-                                        item(key = "top_gutter") {
-                                            Spacer(modifier = Modifier.height(8.dp))
-                                        }
-
-                                        palabreMagazineList(
-                                            articles = indexedArticles,
-                                            diffMap = viewModel.diffMapHolder.diffMap,
-                                            singleColumn = isTwoPane,
-                                            selectedArticleId = if (isTwoPane) selectedArticleId else null,
-                                            onTriggerLoad = { pagingIndex ->
-                                                if (pagingIndex in 0 until pagingItems.itemCount) {
-                                                    pagingItems[pagingIndex]
-                                                }
-                                            },
-                                            onClick = { articleWithFeed, index ->
-                                                if (articleWithFeed.feed.isBrowser) {
-                                                    viewModel.diffMapHolder.updateDiff(
-                                                        articleWithFeed,
-                                                        isUnread = false,
-                                                    )
-                                                    context.openURL(
-                                                        articleWithFeed.article.link,
-                                                        openLink,
-                                                        openLinkSpecificBrowser,
-                                                    )
-                                                } else {
-                                                    navigateToArticle(articleWithFeed.article.id, index, false)
-                                                }
-                                            },
-                                            onLongClick = { articleWithFeed, index ->
-                                                viewModel.diffMapHolder.updateDiff(
-                                                    articleWithFeed,
-                                                    isUnread = false,
-                                                )
-                                                onOpenInBrowser(
-                                                    Route.WebBrowser(
-                                                        url = articleWithFeed.article.link,
-                                                        title = articleWithFeed.article.title,
-                                                        articleId = articleWithFeed.article.id,
-                                                        listIndex = index,
-                                                        feedName = articleWithFeed.feed.name,
-                                                        feedIcon = articleWithFeed.feed.icon,
-                                                        author = articleWithFeed.article.author,
-                                                        publishedMillis = articleWithFeed.article.date.time,
-                                                        isStarred = articleWithFeed.article.isStarred,
-                                                    )
-                                                )
-                                            },
-                                            onToggleStarred = onToggleStarred,
-                                            onToggleRead = onToggleRead,
-                                            onMarkAboveAsRead = onMarkAboveAsRead,
-                                            onMarkBelowAsRead = onMarkBelowAsRead,
-                                            onShare = onShare,
-                                        )
-
-                                        item(key = "bottom_gutter") {
-                                            Spacer(modifier = Modifier.height(24.dp))
-                                            Spacer(
-                                                modifier = Modifier.windowInsetsBottomHeight(
-                                                    WindowInsets.navigationBars
-                                                )
-                                            )
-                                        }
-                                    }
+                                    pagerData.pager
                                 }
                             }
+                            val scrollStoreKey = if (useCategoryPaging) {
+                                "${activeAccountId}_${filterUiState.filter.index}_${sortPreference.value}_$pageKey"
+                            } else {
+                                "active_${filterUiState.feed?.id}_${filterUiState.searchContent}"
+                            }
+                            CategoryPagerPage(
+                                page = page,
+                                scrollStoreKey = scrollStoreKey,
+                                pageFlow = pageFlow,
+                                diffMap = viewModel.diffMapHolder.diffMap,
+                                savedScrollPositions = savedScrollPositions,
+                                pageListStates = pageListStates,
+                                singleColumn = isTwoPane,
+                                selectedArticleId = if (isTwoPane) selectedArticleId else null,
+                                topContentPadding = if (onSearch || markAsRead) 0.dp else topBarHeightDp,
+                                hasFeeds = hasFeeds,
+                                isStarredFilter = filterUiState.filter.isStarred(),
+                                onAddFeed = onAddFeedAction,
+                                onRefresh = onRefreshAction,
+                                onLoadSampleFeeds = onLoadSampleFeedsAction,
+                                onClick = onArticleClick,
+                                onLongClick = onArticleLongClick,
+                                onToggleStarred = onToggleStarred,
+                                onToggleRead = onToggleRead,
+                                onMarkAboveAsRead = onMarkAboveAsRead,
+                                onMarkBelowAsRead = onMarkBelowAsRead,
+                                onShare = onShare,
+                            )
                         }
                     }
                 }
@@ -439,7 +459,7 @@ fun FlowPage(
                         .offset { IntOffset(0, topBarOffsetPx.roundToInt()) }
                         .zIndex(3f),
                 ) {
-                    PalabreTopBar(
+                    OrbixTopBar(
                         appName = stringResource(R.string.read_you),
                         currentFilter = filterUiState.filter,
                         sortOldestFirst = sortPreference == SortUnreadArticlesPreference.Earliest,
@@ -448,7 +468,7 @@ fun FlowPage(
                         onOpenDrawer = onOpenDrawer,
                         onSelectFilter = { filter ->
                             viewModel.changeFilter(filterUiState.copy(filter = filter))
-                            scope.launch { listState.scrollToItem(0) }
+                            scope.launch { pageListStates[pagerState.currentPage]?.scrollToItem(0) }
                         },
                         onToggleSearch = {
                             if (onSearch) {
@@ -483,23 +503,157 @@ fun FlowPage(
                         onOpenSettings = onNavigateToSettings,
                         onTitleClick = {
                             scope.launch {
-                                if (listState.firstVisibleItemIndex != 0) {
-                                    listState.animateScrollToItem(0)
+                                val activeList = pageListStates[pagerState.currentPage]
+                                if (activeList != null && activeList.firstVisibleItemIndex != 0) {
+                                    activeList.animateScrollToItem(0)
                                 }
                             }
                         },
                     )
-                    PalabreCategoryTabs(
+                    SyncedOrbixCategoryTabs(
+                        pagerState = pagerState,
                         groups = groups,
-                        selectedGroupId = if (filterUiState.feed == null) filterUiState.group?.id else null,
+                        isSingleFeedFilter = filterUiState.feed != null,
                         onSelectGroup = { group ->
                             viewModel.changeFilter(
                                 filterUiState.copy(group = group, feed = null)
                             )
-                            scope.launch { listState.scrollToItem(0) }
+                            val targetPage = if (group == null) 0 else {
+                                val idx = groups.indexOfFirst { it.id == group.id }
+                                if (idx >= 0) idx + 1 else 0
+                            }
+                            scope.launch { pageListStates[targetPage]?.scrollToItem(0) }
                         },
                     )
                 }
             }
         }
+}
+
+@Composable
+private fun SyncedOrbixCategoryTabs(
+    pagerState: androidx.compose.foundation.pager.PagerState,
+    groups: List<me.ash.reader.domain.model.group.Group>,
+    isSingleFeedFilter: Boolean,
+    onSelectGroup: (me.ash.reader.domain.model.group.Group?) -> Unit,
+) {
+    val currentPage = pagerState.currentPage
+    val selectedGroupId = if (isSingleFeedFilter || currentPage == 0) {
+        null
+    } else {
+        groups.getOrNull(currentPage - 1)?.id
+    }
+    OrbixCategoryTabs(
+        groups = groups,
+        selectedGroupId = selectedGroupId,
+        onSelectGroup = onSelectGroup,
+    )
+}
+
+@Composable
+private fun CategoryPagerPage(
+    page: Int,
+    scrollStoreKey: String,
+    pageFlow: kotlinx.coroutines.flow.Flow<androidx.paging.PagingData<me.ash.reader.domain.model.article.ArticleFlowItem>>,
+    diffMap: Map<String, me.ash.reader.domain.data.Diff>,
+    savedScrollPositions: MutableMap<String, Pair<Int, Int>>,
+    pageListStates: MutableMap<Int, LazyListState>,
+    singleColumn: Boolean,
+    selectedArticleId: String?,
+    topContentPadding: androidx.compose.ui.unit.Dp,
+    hasFeeds: Boolean,
+    isStarredFilter: Boolean,
+    onAddFeed: () -> Unit,
+    onRefresh: () -> Unit,
+    onLoadSampleFeeds: () -> Unit,
+    onClick: (ArticleWithFeed, Int) -> Unit,
+    onLongClick: (ArticleWithFeed, Int) -> Unit,
+    onToggleStarred: (ArticleWithFeed) -> Unit,
+    onToggleRead: (ArticleWithFeed) -> Unit,
+    onMarkAboveAsRead: (ArticleWithFeed) -> Unit,
+    onMarkBelowAsRead: (ArticleWithFeed) -> Unit,
+    onShare: (ArticleWithFeed) -> Unit,
+) {
+    val colorScheme = MaterialTheme.colorScheme
+    val pagePagingItems = pageFlow.collectAsLazyPagingItems()
+    val pageSnapshot = pagePagingItems.itemSnapshotList
+    val pageIndexedArticles = remember(pageSnapshot) {
+        collectIndexedArticles(
+            itemCount = pageSnapshot.size,
+            peek = { idx -> pageSnapshot[idx] },
+        )
+    }
+    val pageMagazineRows = remember(pageIndexedArticles, singleColumn) {
+        buildMagazineRows(pageIndexedArticles, singleColumn = singleColumn)
+    }
+    val pageListState = remember(scrollStoreKey) {
+        val (firstIndex, firstOffset) = savedScrollPositions[scrollStoreKey] ?: (0 to 0)
+        LazyListState(firstIndex, firstOffset)
+    }
+    DisposableEffect(page, scrollStoreKey, pageListState) {
+        pageListStates[page] = pageListState
+        onDispose {
+            savedScrollPositions[scrollStoreKey] =
+                pageListState.firstVisibleItemIndex to pageListState.firstVisibleItemScrollOffset
+            if (pageListStates[page] === pageListState) {
+                pageListStates.remove(page)
+            }
+        }
+    }
+
+    val isInitialLoading = pagePagingItems.loadState.refresh is LoadState.Loading
+    when {
+        pageIndexedArticles.isEmpty() && isInitialLoading -> {
+            OrbixMagazineSkeleton()
+        }
+        pageIndexedArticles.isEmpty() -> {
+            OrbixEmptyState(
+                hasFeeds = hasFeeds,
+                isStarredFilter = isStarredFilter,
+                onAddFeed = onAddFeed,
+                onRefresh = onRefresh,
+                onLoadSampleFeeds = onLoadSampleFeeds,
+            )
+        }
+        else -> {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(colorScheme.background),
+                state = pageListState,
+                contentPadding = PaddingValues(top = topContentPadding),
+            ) {
+                item(key = "top_gutter") {
+                    Spacer(modifier = Modifier.height(8.dp))
+                }
+
+                orbixMagazineList(
+                    rows = pageMagazineRows,
+                    diffMap = diffMap,
+                    selectedArticleId = selectedArticleId,
+                    onTriggerLoad = { pagingIndex ->
+                        if (pagingIndex in 0 until pagePagingItems.itemCount) {
+                            pagePagingItems[pagingIndex]
+                        }
+                    },
+                    onClick = onClick,
+                    onLongClick = onLongClick,
+                    onToggleStarred = onToggleStarred,
+                    onToggleRead = onToggleRead,
+                    onMarkAboveAsRead = onMarkAboveAsRead,
+                    onMarkBelowAsRead = onMarkBelowAsRead,
+                    onShare = onShare,
+                )
+
+                item(key = "bottom_gutter") {
+                    Spacer(modifier = Modifier.height(24.dp))
+                    Spacer(
+                        modifier = Modifier.windowInsetsBottomHeight(
+                            WindowInsets.navigationBars
+                        )
+                    )
+                }
+            }
+        }
+    }
 }

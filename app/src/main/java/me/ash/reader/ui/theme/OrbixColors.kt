@@ -41,14 +41,14 @@ val RobotoSlabFontFamily = FontFamily(
 )
 
 /**
- * Legacy-named design tokens upgraded to a cohesive Material 3 Expressive
+ * Design tokens for the cohesive Material 3 Expressive
  * dark teal-charcoal tonal palette with soft luminous sea-teal and warm sage-lime accents.
  *
  * Components should prefer [androidx.compose.material3.MaterialTheme.colorScheme] roles;
  * these tokens back the default dark/light color schemes and decorative surfaces (like the
  * layered drawer header artwork and favicon plate).
  */
-object PalabreColors {
+object OrbixColors {
     val StatusBarTeal = Color(0xFF0E1416)
     val PrimaryTeal = Color(0xFF11181A)
     val PrimaryTealDeep = Color(0xFF0F2D32)
@@ -86,7 +86,7 @@ object PalabreColors {
  * Material 3 DarkColorScheme tuned to a refined teal-charcoal tonal hierarchy
  * with sea-teal primary and muted sage-lime secondary accents.
  */
-fun palabreDarkColorScheme(): ColorScheme = darkColorScheme(
+fun orbixDarkColorScheme(): ColorScheme = darkColorScheme(
     primary = Color(0xFF72D6DF),
     onPrimary = Color(0xFF00363B),
     primaryContainer = Color(0xFF13484F),
@@ -99,19 +99,19 @@ fun palabreDarkColorScheme(): ColorScheme = darkColorScheme(
     onTertiary = Color(0xFF06343C),
     tertiaryContainer = Color(0xFF1E4B53),
     onTertiaryContainer = Color(0xFFC7EBF2),
-    background = PalabreColors.FeedCanvas,
-    onBackground = PalabreColors.TextHeadline,
-    surface = PalabreColors.FeedCanvas,
-    onSurface = PalabreColors.TextHeadline,
+    background = OrbixColors.FeedCanvas,
+    onBackground = OrbixColors.TextHeadline,
+    surface = OrbixColors.FeedCanvas,
+    onSurface = OrbixColors.TextHeadline,
     surfaceVariant = Color(0xFF212B2E),
-    onSurfaceVariant = PalabreColors.TextMeta,
-    surfaceContainerLowest = PalabreColors.BlackCanvas,
-    surfaceContainerLow = PalabreColors.DrawerSurface,
-    surfaceContainer = PalabreColors.CardSurface,
-    surfaceContainerHigh = PalabreColors.OverflowSurface,
+    onSurfaceVariant = OrbixColors.TextMeta,
+    surfaceContainerLowest = OrbixColors.BlackCanvas,
+    surfaceContainerLow = OrbixColors.DrawerSurface,
+    surfaceContainer = OrbixColors.CardSurface,
+    surfaceContainerHigh = OrbixColors.OverflowSurface,
     surfaceContainerHighest = Color(0xFF273337),
     outline = Color(0xFF47575C),
-    outlineVariant = PalabreColors.CardDivider,
+    outlineVariant = OrbixColors.CardDivider,
     primaryFixed = Color(0xFF164A52),
     primaryFixedDim = Color(0xFF113C43),
     onPrimaryFixed = Color(0xFFBCF0F5),

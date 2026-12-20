@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.DefaultAlpha
@@ -21,6 +22,9 @@ import coil.size.Size
 import me.ash.reader.ui.ext.extractDomain
 
 val SIZE_1000 = Size(1000, 1000)
+val SIZE_THUMB_SMALL = Size(300, 300)
+val SIZE_CARD_HALF = Size(560, 340)
+val SIZE_FAVICON = Size(96, 96)
 
 @Composable
 fun RYAsyncImage(
@@ -33,28 +37,29 @@ fun RYAsyncImage(
     contentDescription: String? = null,
     @DrawableRes placeholder: Int? = null,
     @DrawableRes error: Int? = null,
+    crossfade: Boolean = false,
 ) {
-    val painter =
-        rememberAsyncImagePainter(
-            model =
-                ImageRequest.Builder(LocalContext.current)
-                    .apply {
-                        val domain = data.toString().extractDomain()
-                        if (data.toString().extractDomain() != null) {
-                            addHeader("Referer", domain!!)
-                        }
-                    }
-                    .data(data = data)
-                    .apply {
-                        if (placeholder != null) placeholder(placeholder)
-                        if (error != null) error(error)
-                        crossfade(true)
-                        scale(scale)
-                        precision(precision)
-                        size(size)
-                    }
-                    .build()
-        )
+    val context = LocalContext.current
+    val request = remember(context, data, size, scale, precision, placeholder, error, crossfade) {
+        ImageRequest.Builder(context)
+            .apply {
+                val domain = (data as? String)?.extractDomain() ?: data?.toString()?.extractDomain()
+                if (domain != null) {
+                    addHeader("Referer", domain)
+                }
+            }
+            .data(data = data)
+            .apply {
+                if (placeholder != null) placeholder(placeholder)
+                if (error != null) error(error)
+                if (crossfade) crossfade(150) else crossfade(false)
+                scale(scale)
+                precision(precision)
+                size(size)
+            }
+            .build()
+    }
+    val painter = rememberAsyncImagePainter(model = request)
     Image(
         painter = painter,
         contentDescription = contentDescription,

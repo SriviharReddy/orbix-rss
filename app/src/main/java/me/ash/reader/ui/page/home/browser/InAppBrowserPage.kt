@@ -137,6 +137,7 @@ fun InAppBrowserPage(
         mutableStateOf(OrbixAdBlocker.isEnabledForHost(context, initialHost))
     }
     var blockedCount by remember { mutableIntStateOf(0) }
+    var lastCosmeticInjectedUrl by remember { mutableStateOf("") }
     val blockedCounter = remember { AtomicInteger(0) }
     val adBlockEnabledRef = remember { AtomicBoolean(adBlockEnabled) }
     val activeMainHostRef = remember { AtomicReference(initialRawHost) }
@@ -322,6 +323,7 @@ fun InAppBrowserPage(
                                     isLoading = true
                                     blockedCounter.set(0)
                                     blockedCount = 0
+                                    lastCosmeticInjectedUrl = ""
                                     if (!url.isNullOrBlank()) {
                                         currentUrl = url
                                         val host = extractCleanHost(url)
@@ -349,6 +351,7 @@ fun InAppBrowserPage(
                                     }
                                     if (adBlockEnabledRef.get()) {
                                         val pageUrl = url ?: currentUrl
+                                        lastCosmeticInjectedUrl = pageUrl
                                         if (!supportsDocumentStartScript) {
                                             OrbixAdBlocker.scriptletScriptForHost(ctx, extractRawHost(pageUrl))?.let { script ->
                                                 view?.evaluateJavascript(script, null)
@@ -378,7 +381,11 @@ fun InAppBrowserPage(
                                     loadProgress = newProgress
                                     isLoading = newProgress < 100
                                     if (newProgress >= 35 && adBlockEnabledRef.get()) {
-                                        OrbixAdBlocker.injectCosmeticFilter(view, view?.url ?: currentUrl)
+                                        val targetUrl = view?.url ?: currentUrl
+                                        if (targetUrl != lastCosmeticInjectedUrl) {
+                                            lastCosmeticInjectedUrl = targetUrl
+                                            OrbixAdBlocker.injectCosmeticFilter(view, targetUrl)
+                                        }
                                     }
                                 }
 

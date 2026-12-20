@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="80" viewBox="0 0 320 80">
+  <title>Orbix Wordmark (Dark UI)</title>
+  <g transform="translate(40 40) scale(0.98) translate(-54 -54)">
+    <path d="M78.366,56.561 A24.500,24.500 0 1 1 51.439,29.634" fill="none" stroke="#72D6DF" stroke-width="8.0" stroke-linecap="round"/>
+    <path d="M54.984,39.934 A14.100,14.100 0 0 1 68.066,53.016" fill="none" stroke="#4BBCC7" stroke-width="6.2" stroke-linecap="round"/>
+    <circle cx="54.0" cy="54.0" r="6.4" fill="#C6DC7E"/>
+  </g>
+  <text x="84" y="54" fill="#EAF2F4" font-family="'Roboto Slab', 'Georgia', serif" font-size="44" font-weight="600" letter-spacing="-0.8">Orbix</text>
+  <text x="210" y="52" fill="#72D6DF" font-family="'Google Sans Flex', 'Segoe UI', system-ui, sans-serif" font-size="14" font-weight="600" letter-spacing="2.2">RSS</text>
+</svg>

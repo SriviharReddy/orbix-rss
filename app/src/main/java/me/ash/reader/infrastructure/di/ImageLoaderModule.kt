@@ -55,12 +55,14 @@ object ImageLoaderModule {
                     .maxSizePercent(0.02)
                     .build()
             )
-            // Enable memory cache
+            // Enable memory cache (sized generously without inflating RSS/PSS unnecessarily)
             .memoryCache(
                 MemoryCache.Builder(context)
-                    .maxSizePercent(0.25)
+                    .maxSizePercent(0.15)
                     .build()
             )
+            // Keep scrolling crisp; callers can opt into crossfade per request
+            .crossfade(false)
             .build()
     }
 }

@@ -102,11 +102,22 @@
     <string name="in_coding">In progress</string>
     <string name="coming_soon">Coming soon</string>
     <string name="accounts">Accounts</string>
-    <string name="accounts_desc">Local, services, self-hosted</string>
-    <string name="color_and_style">Color &amp; style</string>
-    <string name="color_and_style_desc">Theme, color style, font size</string>
-    <string name="interaction">Usage</string>
-    <string name="interaction_desc">Startup page, gestures</string>
+    <string name="accounts_desc">Manage accounts and sync</string>
+    <string name="color_and_style">Appearance</string>
+    <string name="color_and_style_desc">Theme, font, feeds layout</string>
+    <string name="interaction">Behavior</string>
+    <string name="interaction_desc">Start screen, links, sharing, sorting</string>
+    <string name="reading_settings">Reading</string>
+    <string name="reading_settings_desc">Renderer, fonts, text, images</string>
+    <string name="settings_section_general">General</string>
+    <string name="settings_section_system">System</string>
+    <string name="troubleshooting_orbix">Backup &amp; diagnostics</string>
+    <string name="troubleshooting_orbix_desc">Export settings, sync tasks, logs</string>
+    <string name="about_orbix">About Orbix</string>
+    <string name="about_orbix_desc">Version %1$s, open source licenses</string>
+    <string name="based_on_readyou">Based on ReadYou (GNU GPL 3.0)</string>
+    <string name="version_format">Version %1$s</string>
+    <string name="subheads_desc">Bold and uppercase headings</string>
     <string name="languages">Languages</string>
     <string name="help_translate">Help translate</string>
     <string name="translatable_url" translatable="false">https://hosted.weblate.org/projects/readyou/</string>

@@ -219,8 +219,14 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private var lastWidgetEnqueueElapsedMs: Long = 0L
+
     override fun onResume() {
-        WidgetUpdateWorker.enqueueOneTimeWork(workManager)
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (now - lastWidgetEnqueueElapsedMs >= 30_000L) {
+            lastWidgetEnqueueElapsedMs = now
+            WidgetUpdateWorker.enqueueOneTimeWork(workManager)
+        }
         super.onResume()
     }
 }

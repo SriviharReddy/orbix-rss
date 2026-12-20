@@ -14,6 +14,8 @@ import javax.inject.Inject
 import kotlin.text.trim
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -67,21 +69,128 @@ constructor(
             }
         }
 
+    private data class CacheContext(
+        val accountId: Int?,
+        val filterIndex: Int,
+        val sortAscending: Boolean,
+        val isStarred: Boolean,
+        val isUnread: Boolean,
+    )
+
+    private class CachedCategoryPager(
+        val scope: CoroutineScope,
+        val flow: Flow<PagingData<ArticleFlowItem>>,
+    )
+
+    private val categoryCacheLock = Any()
+    private var categoryCacheContext: CacheContext? = null
+    private val categoryPagerCache =
+        object : LinkedHashMap<String, CachedCategoryPager>(8, 0.75f, true) {
+            override fun removeEldestEntry(
+                eldest: MutableMap.MutableEntry<String, CachedCategoryPager>?
+            ): Boolean {
+                if (size > MAX_CACHED_CATEGORIES) {
+                    eldest?.value?.scope?.cancel()
+                    return true
+                }
+                return false
+            }
+        }
+
+    fun categoryPagerFlow(
+        groupId: String?,
+        filterState: FilterState,
+    ): Flow<PagingData<ArticleFlowItem>> {
+        val accountId = accountService.getCurrentAccountId()
+        val sortAscending =
+            filterState.filter.isUnread() &&
+                settingsProvider.settings.flowSortUnreadArticles.value
+        val context =
+            CacheContext(
+                accountId = accountId,
+                filterIndex = filterState.filter.index,
+                sortAscending = sortAscending,
+                isStarred = filterState.filter.isStarred(),
+                isUnread = filterState.filter.isUnread(),
+            )
+        return getOrCreateCategoryPager(groupId, context)
+    }
+
+    private fun getOrCreateCategoryPager(
+        groupId: String?,
+        context: CacheContext,
+    ): Flow<PagingData<ArticleFlowItem>> {
+        val key = groupId ?: ALL_GROUP_CACHE_KEY
+        synchronized(categoryCacheLock) {
+            if (categoryCacheContext != context) {
+                categoryPagerCache.values.forEach { it.scope.cancel() }
+                categoryPagerCache.clear()
+                categoryCacheContext = context
+            }
+            categoryPagerCache[key]?.let { return it.flow }
+
+            val entryScope = CoroutineScope(applicationScope.coroutineContext + SupervisorJob())
+            val flow =
+                Pager(
+                        config =
+                            PagingConfig(
+                                pageSize = 30,
+                                initialLoadSize = 30,
+                                prefetchDistance = 12,
+                                enablePlaceholders = false,
+                            )
+                    ) {
+                        rssService
+                            .get()
+                            .pullArticles(
+                                groupId = groupId,
+                                feedId = null,
+                                isStarred = context.isStarred,
+                                isUnread = context.isUnread,
+                                sortAscending = context.sortAscending,
+                            )
+                    }
+                    .flow
+                    .map { it.mapPagingFlowItem(androidStringsHelper) }
+                    .cachedIn(entryScope)
+            categoryPagerCache[key] = CachedCategoryPager(scope = entryScope, flow = flow)
+            return flow
+        }
+    }
+
     init {
         applicationScope.launch(ioDispatcher) {
             combine(
                 filterStateUseCase.filterStateFlow,
                 accountService.currentAccountIdFlow,
                 settingsProvider.settingsFlow.map { it.flowSortUnreadArticles.value }.distinctUntilChanged(),
-            ) { filterState, _, sortAscending ->
-                filterState to sortAscending
-            }.collect { (filterState, sortAscending) ->
+            ) { filterState, accountId, sortAscending ->
+                Triple(filterState, accountId, sortAscending)
+            }.collect { (filterState, accountId, sortAscending) ->
                 val searchContent = filterState.searchContent
+                val effectiveSortAsc = filterState.filter.isUnread() && sortAscending
 
-                mutablePagerFlow.value =
-                    PagerData(
+                val pagerFlow =
+                    if (searchContent.isNullOrBlank() && filterState.feed == null) {
+                        getOrCreateCategoryPager(
+                            groupId = filterState.group?.id,
+                            context =
+                                CacheContext(
+                                    accountId = accountId,
+                                    filterIndex = filterState.filter.index,
+                                    sortAscending = effectiveSortAsc,
+                                    isStarred = filterState.filter.isStarred(),
+                                    isUnread = filterState.filter.isUnread(),
+                                ),
+                        )
+                    } else {
                         Pager(
-                                config = PagingConfig(pageSize = 50, enablePlaceholders = false)
+                                config = PagingConfig(
+                                    pageSize = 30,
+                                    initialLoadSize = 40,
+                                    prefetchDistance = 15,
+                                    enablePlaceholders = false,
+                                )
                             ) {
                                 if (!searchContent.isNullOrBlank()) {
                                     rssService
@@ -108,9 +217,10 @@ constructor(
                             }
                             .flow
                             .map { it.mapPagingFlowItem(androidStringsHelper) }
-                            .cachedIn(applicationScope),
-                        filterState = filterState,
-                    )
+                            .cachedIn(applicationScope)
+                    }
+
+                mutablePagerFlow.value = PagerData(pager = pagerFlow, filterState = filterState)
             }
         }
         applicationScope.launch {
@@ -118,6 +228,11 @@ constructor(
                 pager.collectLatest { pagingDataPresenter.collectFrom(it) }
             }
         }
+    }
+
+    private companion object {
+        const val ALL_GROUP_CACHE_KEY = "__all__"
+        const val MAX_CACHED_CATEGORIES = 6
     }
 }
 

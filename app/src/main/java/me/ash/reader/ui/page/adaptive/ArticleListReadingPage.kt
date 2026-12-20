@@ -51,7 +51,7 @@ import me.ash.reader.ui.ext.collectAsStateValue
 import me.ash.reader.ui.page.home.feeds.subscribe.SubscribeDialog
 import me.ash.reader.ui.page.home.feeds.subscribe.SubscribeViewModel
 import me.ash.reader.ui.page.home.flow.FlowPage
-import me.ash.reader.ui.page.home.flow.PalabreDrawerContent
+import me.ash.reader.ui.page.home.flow.OrbixDrawerContent
 import me.ash.reader.ui.page.home.reading.ReadingPage
 import me.ash.reader.ui.page.nav3.key.Route
 import timber.log.Timber
@@ -156,7 +156,7 @@ fun ArticleListReaderPage(
         drawerContent = {
             val filterUiState = flowUiState?.pagerData?.filterState
             if (filterUiState != null) {
-                PalabreDrawerContent(
+                OrbixDrawerContent(
                     accountName = account?.name ?: "Local RSS",
                     currentFilter = filterUiState.filter,
                     selectedGroupId = filterUiState.group?.id,

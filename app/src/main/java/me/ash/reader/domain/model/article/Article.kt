@@ -9,6 +9,12 @@ import java.util.*
  */
 @Entity(
     tableName = "article",
+    indices = [
+        Index(value = ["accountId", "isUnread", "date"]),
+        Index(value = ["accountId", "isStarred", "date"]),
+        Index(value = ["accountId", "date"]),
+        Index(value = ["accountId", "feedId", "isUnread"]),
+    ],
     foreignKeys = [ForeignKey(
         entity = Feed::class,
         parentColumns = ["id"],

@@ -25,7 +25,7 @@ import me.ash.reader.ui.component.reader.h3Style
 import me.ash.reader.ui.component.reader.textHorizontalPadding
 
 @Composable
-fun TitleAndTextPreview() {
+fun TitleAndTextPreview(showTitle: Boolean = true) {
     val context = LocalContext.current
     val titleBold = LocalReadingTitleBold.current
     val subtitleBold = LocalReadingSubheadBold.current
@@ -47,19 +47,21 @@ fun TitleAndTextPreview() {
         }
     }
     Column(modifier = Modifier.padding(24.dp)) {
-        Text(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = textHorizontalPadding().dp),
-            text = if (titleUpperCase.value) titleUpperCaseString else stringResource(id = R.string.title),
-            color = MaterialTheme.colorScheme.onSurface,
-            style = MaterialTheme.typography.headlineLarge.copy(
-                fontFamily = LocalReadingFonts.current.asFontFamily(context),
-                fontWeight = if (titleBold.value) FontWeight.Bold else FontWeight.Medium,
-            ),
-            textAlign = titleAlign.toTextAlign(),
-        )
-        Spacer(modifier = Modifier.height(20.dp))
+        if (showTitle) {
+            Text(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = textHorizontalPadding().dp),
+                text = if (titleUpperCase.value) titleUpperCaseString else stringResource(id = R.string.title),
+                color = MaterialTheme.colorScheme.onSurface,
+                style = MaterialTheme.typography.headlineLarge.copy(
+                    fontFamily = LocalReadingFonts.current.asFontFamily(context),
+                    fontWeight = if (titleBold.value) FontWeight.Bold else FontWeight.Medium,
+                ),
+                textAlign = titleAlign.toTextAlign(),
+            )
+            Spacer(modifier = Modifier.height(20.dp))
+        }
         Text(
             text = if (subheadUpperCase.value) subheadUpperCaseString else stringResource(id = R.string.subhead),
             style = h3Style().copy(textAlign = bodyStyle().textAlign),

@@ -14,22 +14,22 @@ object MimeType {
     const val JSON = "application/json"
 }
 
+private val URL_PREFIX_REGEX = Regex("^(https?|ftp|file).*")
+private val URL_REGEX = Regex("(https?|ftp|file)://[-A-Za-z0-9+&@#/%?=~_|!:,.;]+[-A-Za-z0-9+&@#/%=~_|]")
+private val DOMAIN_REGEX = Regex("[\\w\\d.-]+\\.[\\w\\d.-]+")
+
 fun String.formatUrl(): String {
     if (this.startsWith("//")) {
         return "https:$this"
     }
-    val regex = Regex("^(https?|ftp|file).*")
-    return if (!regex.matches(this)) {
+    return if (!URL_PREFIX_REGEX.matches(this)) {
         "https://$this"
     } else {
         this
     }
 }
 
-fun String.isUrl(): Boolean {
-    val regex = Regex("(https?|ftp|file)://[-A-Za-z0-9+&@#/%?=~_|!:,.;]+[-A-Za-z0-9+&@#/%=~_|]")
-    return regex.matches(this)
-}
+fun String.isUrl(): Boolean = URL_REGEX.matches(this)
 
 fun String.mask(): String = run {
     "\u2022".repeat(length)
@@ -53,11 +53,20 @@ fun String.requiresBidi(): Boolean = Bidi.requiresBidi(this.toCharArray(), 0, th
 
 fun String?.extractDomain(): String? {
     if (this.isNullOrBlank()) return null
-    val urlMatchResult = Regex("(?<=://)([\\w\\d.-]+)").find(this)
-    if (urlMatchResult != null) {
-        return urlMatchResult.value
+    val schemeEnd = indexOf("://")
+    if (schemeEnd >= 0) {
+        val start = schemeEnd + 3
+        if (start < length) {
+            var end = start
+            while (end < length) {
+                val c = this[end]
+                if (c == '/' || c == '?' || c == '#' || c == ':') break
+                end++
+            }
+            if (end > start) {
+                return substring(start, end)
+            }
+        }
     }
-    val domainRegex = Regex("[\\w\\d.-]+\\.[\\w\\d.-]+")
-    val domainMatchResult = domainRegex.find(this)
-    return domainMatchResult?.value
+    return DOMAIN_REGEX.find(this)?.value
 }
