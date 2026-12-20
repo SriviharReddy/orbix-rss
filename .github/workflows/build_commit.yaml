@@ -4,13 +4,87 @@ on:
   push:
     branches:
       - main
+    paths:
+      - 'app/build.gradle.kts'
+  workflow_dispatch:
 
 concurrency:
   group: build-commit-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
+  check-version:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      bumped: ${{ steps.check.outputs.bumped }}
+      version_name: ${{ steps.check.outputs.version_name }}
+      version_code: ${{ steps.check.outputs.version_code }}
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check for version bump in app/build.gradle.kts
+        id: check
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BEFORE_SHA: ${{ github.event.before }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+
+          read_prop() {
+            local file_content="$1"
+            local pattern="$2"
+            printf '%s\n' "$file_content" | grep -oP "$pattern" | head -n1 || true
+          }
+
+          NEW_CONTENT=$(cat app/build.gradle.kts)
+          NEW_CODE=$(read_prop "$NEW_CONTENT" '^\s*versionCode\s*=\s*\K[0-9]+')
+          NEW_NAME=$(read_prop "$NEW_CONTENT" '^\s*versionName\s*=\s*"\K[^"]+')
+
+          echo "version_name=$NEW_NAME" >> "$GITHUB_OUTPUT"
+          echo "version_code=$NEW_CODE" >> "$GITHUB_OUTPUT"
+
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            echo "bumped=true" >> "$GITHUB_OUTPUT"
+            echo "Manual dispatch requested; proceeding with build for $NEW_NAME ($NEW_CODE)."
+            exit 0
+          fi
+
+          BEFORE="$BEFORE_SHA"
+          if [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "${BEFORE}^{commit}" 2>/dev/null; then
+            if git rev-parse --verify HEAD~1 >/dev/null 2>&1; then
+              BEFORE="HEAD~1"
+            else
+              echo "bumped=false" >> "$GITHUB_OUTPUT"
+              echo "::notice::Could not determine base commit to compare version; skipping build."
+              exit 0
+            fi
+          fi
+
+          OLD_CONTENT=$(git show "${BEFORE}:app/build.gradle.kts" 2>/dev/null || true)
+          OLD_CODE=$(read_prop "$OLD_CONTENT" '^\s*versionCode\s*=\s*\K[0-9]+')
+          OLD_NAME=$(read_prop "$OLD_CONTENT" '^\s*versionName\s*=\s*"\K[^"]+')
+
+          echo "Base ($BEFORE): versionName='$OLD_NAME', versionCode='$OLD_CODE'"
+          echo "Head ($HEAD_SHA): versionName='$NEW_NAME', versionCode='$NEW_CODE'"
+
+          if [ "$NEW_NAME" != "$OLD_NAME" ] || [ "$NEW_CODE" != "$OLD_CODE" ]; then
+            echo "bumped=true" >> "$GITHUB_OUTPUT"
+            echo "Version bump detected ($OLD_NAME/$OLD_CODE -> $NEW_NAME/$NEW_CODE); proceeding with build."
+          else
+            echo "bumped=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::app/build.gradle.kts changed without a versionName/versionCode bump; skipping build."
+          fi
+
   build:
+    needs: check-version
+    if: needs.check-version.outputs.bumped == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read

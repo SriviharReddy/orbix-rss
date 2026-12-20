@@ -78,7 +78,7 @@ Use Orbix completely offline with local feeds, or connect an existing sync servi
 ## Download
 
 - **Releases:** Grab the latest APK from [GitHub Releases](https://github.com/SriviharReddy/orbix-rss/releases/latest).
-- **CI Builds:** Download the latest `main` build artifact from [GitHub Actions](https://github.com/SriviharReddy/orbix-rss/actions/workflows/build_commit.yaml) (GitHub login required).
+- **CI Builds:** Download the latest version-bump build artifact from [GitHub Actions](https://github.com/SriviharReddy/orbix-rss/actions/workflows/build_commit.yaml) (GitHub login required).
 
 Orbix uses application ID `io.github.sriviharreddy.orbix`, so it can be installed side by side with upstream ReadYou without conflicts.
 
