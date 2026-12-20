@@ -37,7 +37,7 @@ val Context.currentAccountType: Int
     get() = this.dataStore.get(DataStoreKey.currentAccountType) ?: 1
 
 val Context.initialPage: Int
-    get() = this.dataStore.get(DataStoreKey.initialPage) ?: 0
+    get() = this.dataStore.get(DataStoreKey.initialPage) ?: 1
 val Context.initialFilter: Int
     get() = this.dataStore.get(DataStoreKey.initialFilter) ?: 2
 

@@ -41,11 +41,18 @@ import kotlinx.parcelize.Parcelize
 import me.ash.reader.ui.component.reader.ExpandedContentWidth
 import me.ash.reader.ui.component.reader.LocalTextContentWidth
 import me.ash.reader.ui.component.reader.MediumContentWidth
+import me.ash.reader.ui.page.home.feeds.subscribe.SubscribeViewModel
 import me.ash.reader.ui.page.home.flow.FlowPage
 import me.ash.reader.ui.page.home.reading.ReadingPage
+import me.ash.reader.ui.page.nav3.key.Route
 import timber.log.Timber
 
-@Parcelize data class ArticleData(val articleId: String, val listIndex: Int? = null) : Parcelable
+@Parcelize
+data class ArticleData(
+    val articleId: String,
+    val listIndex: Int? = null,
+    val openInReaderMode: Boolean = false,
+) : Parcelable
 
 @OptIn(ExperimentalMaterial3AdaptiveApi::class, ExperimentalSharedTransitionApi::class)
 @Composable
@@ -56,8 +63,12 @@ fun ArticleListReaderPage(
     sharedTransitionScope: SharedTransitionScope,
     animatedVisibilityScope: AnimatedVisibilityScope,
     viewModel: ArticleListReaderViewModel,
+    subscribeViewModel: SubscribeViewModel,
     onBack: () -> Unit,
     onNavigateToStylePage: () -> Unit,
+    onNavigateToSettings: () -> Unit = {},
+    onNavigateToAccounts: () -> Unit = {},
+    onOpenInBrowser: (Route.WebBrowser) -> Unit = {},
 ) {
 
     val scope = rememberCoroutineScope()
@@ -143,13 +154,21 @@ fun ArticleListReaderPage(
                             sharedTransitionScope = sharedTransitionScope,
                             animatedVisibilityScope = animatedVisibilityScope,
                             viewModel = viewModel,
+                            subscribeViewModel = subscribeViewModel,
                             onNavigateUp = onBack,
+                            onNavigateToSettings = onNavigateToSettings,
+                            onNavigateToAccounts = onNavigateToAccounts,
+                            onOpenInBrowser = onOpenInBrowser,
                             isTwoPane = isTwoPane,
-                            navigateToArticle = { id, index ->
+                            navigateToArticle = { id, index, openInReaderMode ->
                                 scope.launch {
                                     navigator.navigateTo(
                                         pane = ListDetailPaneScaffoldRole.Detail,
-                                        contentKey = ArticleData(articleId = id, listIndex = index),
+                                        contentKey = ArticleData(
+                                            articleId = id,
+                                            listIndex = index,
+                                            openInReaderMode = openInReaderMode,
+                                        ),
                                     )
                                 }
                             },
@@ -172,6 +191,7 @@ fun ArticleListReaderPage(
                         viewModel.initData(
                             articleId = contentKey.articleId,
                             listIndex = contentKey.listIndex,
+                            forceFullContent = contentKey.openInReaderMode,
                         )
                     }
                 }

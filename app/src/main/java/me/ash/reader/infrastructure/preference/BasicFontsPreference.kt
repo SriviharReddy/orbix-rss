@@ -61,7 +61,7 @@ sealed class BasicFontsPreference(val value: Int) : Preference() {
 
     companion object {
 
-        val default = GoogleSans
+        val default = System
         val values = listOf(GoogleSans, System, External)
 
         fun fromPreferences(preferences: Preferences): BasicFontsPreference =

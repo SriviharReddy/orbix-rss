@@ -76,6 +76,38 @@ constructor(
         }
     }
 
+    fun loadSampleFeeds() {
+        val sampleOpml = """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <opml version="2.0">
+              <head><title>Orbix Starter Feeds</title></head>
+              <body>
+                <outline text="Tech" title="Tech">
+                  <outline type="rss" text="The Guardian Tech" title="The Guardian Tech" xmlUrl="https://www.theguardian.com/uk/technology/rss"/>
+                  <outline type="rss" text="Ars Technica" title="Ars Technica" xmlUrl="https://feeds.arstechnica.com/arstechnica/index"/>
+                  <outline type="rss" text="The Verge" title="The Verge" xmlUrl="https://www.theverge.com/rss/index.xml"/>
+                </outline>
+                <outline text="Gaming" title="Gaming">
+                  <outline type="rss" text="Polygon" title="Polygon" xmlUrl="https://www.polygon.com/rss/index.xml"/>
+                  <outline type="rss" text="IGN Video Games" title="IGN Video Games" xmlUrl="https://feeds.feedburner.com/ign/games-all"/>
+                </outline>
+                <outline text="Hardware" title="Hardware">
+                  <outline type="rss" text="Notebookcheck" title="Notebookcheck" xmlUrl="https://www.notebookcheck.net/News.152.100.html"/>
+                </outline>
+                <outline text="Culture" title="Culture">
+                  <outline type="rss" text="The Guardian Culture" title="The Guardian Culture" xmlUrl="https://www.theguardian.com/uk/culture/rss"/>
+                </outline>
+              </body>
+            </opml>
+        """.trimIndent()
+        applicationScope.launch {
+            runCatching {
+                opmlService.saveToDatabase(sampleOpml.byteInputStream())
+                rssService.get().doSyncOneTime()
+            }
+        }
+    }
+
     fun selectedGroup(groupId: String) {
         _subscribeState.update {
             when (it) {

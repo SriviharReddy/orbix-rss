@@ -14,7 +14,7 @@ val LocalReadingTextLetterSpacing = compositionLocalOf { ReadingTextLetterSpacin
 
 object ReadingTextLetterSpacingPreference {
 
-    const val default = 0.5F
+    const val default = 0.0F
 
     fun put(context: Context, scope: CoroutineScope, value: Float) {
         scope.launch {

@@ -6,6 +6,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import me.ash.reader.domain.service.FeedlyAuthManager
+import me.ash.reader.domain.service.FeedlyAuthState
 import me.ash.reader.domain.service.OpmlService
 import me.ash.reader.domain.service.RssService
 import me.ash.reader.infrastructure.android.AndroidStringsHelper
@@ -18,10 +20,13 @@ class AdditionViewModel @Inject constructor(
     private val rssService: RssService,
     private val rssHelper: RssHelper,
     private val androidStringsHelper: AndroidStringsHelper,
+    private val feedlyAuthManager: FeedlyAuthManager,
 ) : ViewModel() {
 
     private val _additionUiState = MutableStateFlow(AdditionUiState())
     val additionUiState: StateFlow<AdditionUiState> = _additionUiState.asStateFlow()
+
+    val feedlyAuthState: StateFlow<FeedlyAuthState> = feedlyAuthManager.state
 
     fun showAddLocalAccountDialog() {
         _additionUiState.update {
@@ -86,6 +91,40 @@ class AdditionViewModel @Inject constructor(
             )
         }
     }
+
+    fun showAddFeedlyAccountDialog() {
+        feedlyAuthManager.resetIfFinished()
+        _additionUiState.update {
+            it.copy(
+                addFeedlyAccountDialogVisible = true,
+            )
+        }
+    }
+
+    fun hideAddFeedlyAccountDialog() {
+        feedlyAuthManager.reset()
+        _additionUiState.update {
+            it.copy(
+                addFeedlyAccountDialogVisible = false,
+            )
+        }
+    }
+
+    fun startFeedlyAuth() {
+        feedlyAuthManager.startAuth()
+    }
+
+    fun startFeedlyReauth(accountId: Int) {
+        feedlyAuthManager.startReauth(accountId)
+    }
+
+    fun resetFeedlyAuth() {
+        feedlyAuthManager.reset()
+    }
+
+    fun consumeFeedlyAuthState() {
+        feedlyAuthManager.consume()
+    }
 }
 
 data class AdditionUiState(
@@ -93,4 +132,5 @@ data class AdditionUiState(
     val addFeverAccountDialogVisible: Boolean = false,
     val addGoogleReaderAccountDialogVisible: Boolean = false,
     val addFreshRSSAccountDialogVisible: Boolean = false,
+    val addFeedlyAccountDialogVisible: Boolean = false,
 )

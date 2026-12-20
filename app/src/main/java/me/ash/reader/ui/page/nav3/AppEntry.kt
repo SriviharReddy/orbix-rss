@@ -13,6 +13,7 @@ import androidx.compose.material3.adaptive.layout.calculatePaneScaffoldDirective
 import androidx.compose.material3.adaptive.navigation.rememberListDetailPaneScaffoldNavigator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -24,11 +25,13 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import androidx.navigation3.ui.NavDisplay
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import me.ash.reader.ui.motion.materialSharedAxisXIn
 import me.ash.reader.ui.motion.materialSharedAxisXOut
 import me.ash.reader.ui.page.adaptive.ArticleData
 import me.ash.reader.ui.page.adaptive.ArticleListReaderPage
 import me.ash.reader.ui.page.adaptive.ArticleListReaderViewModel
+import me.ash.reader.ui.page.home.browser.InAppBrowserPage
 import me.ash.reader.ui.page.home.feeds.FeedsPage
 import me.ash.reader.ui.page.home.feeds.subscribe.SubscribeViewModel
 import me.ash.reader.ui.page.nav3.key.Route
@@ -76,6 +79,7 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
             scaffoldDirective = scaffoldDirective,
             isDestinationHistoryAware = false,
         )
+    val appScope = rememberCoroutineScope()
 
     SharedTransitionLayout {
         NavDisplay(
@@ -146,8 +150,50 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
                                 sharedTransitionScope = this@SharedTransitionLayout,
                                 animatedVisibilityScope = LocalNavAnimatedContentScope.current,
                                 viewModel = viewModel,
+                                subscribeViewModel = subscribeViewModel,
                                 onBack = onBack,
                                 onNavigateToStylePage = { backStack.add(Route.ReadingPageStyle) },
+                                onNavigateToSettings = { backStack.add(Route.Settings) },
+                                onNavigateToAccounts = { backStack.add(Route.Accounts) },
+                                onOpenInBrowser = { browserRoute ->
+                                    backStack.add(browserRoute)
+                                },
+                            )
+                        }
+                    }
+                    is Route.WebBrowser -> {
+                        NavEntry(key) {
+                            val articleViewModel = hiltViewModel<ArticleListReaderViewModel>()
+                            InAppBrowserPage(
+                                route = key,
+                                onBack = onBack,
+                                onToggleStarred = { articleId, starred ->
+                                    articleViewModel.updateStarredStatus(articleId, starred)
+                                },
+                                onToggleUnread = { articleId, isUnread ->
+                                    articleViewModel.updateReadStatus(
+                                        groupId = null,
+                                        feedId = null,
+                                        articleId = articleId,
+                                        conditions = me.ash.reader.domain.model.general.MarkAsReadConditions.All,
+                                        isUnread = isUnread,
+                                    )
+                                },
+                                onOpenInReaderMode = key.articleId?.let { articleId ->
+                                    {
+                                        backStack.removeLastOrNull()
+                                        appScope.launch {
+                                            navigator.navigateTo(
+                                                pane = ListDetailPaneScaffoldRole.Detail,
+                                                contentKey = ArticleData(
+                                                    articleId = articleId,
+                                                    listIndex = key.listIndex,
+                                                    openInReaderMode = true,
+                                                ),
+                                            )
+                                        }
+                                    }
+                                },
                             )
                         }
                     }
@@ -173,7 +219,10 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
                     //                    }
                     Route.Startup -> {
                         NavEntry(key) {
-                            StartupPage(onNavigateToFeeds = { backStack.add(Route.Feeds) })
+                            StartupPage(onNavigateToFeeds = {
+                                backStack.add(Route.Feeds)
+                                backStack.add(Route.Reading(null))
+                            })
                         }
                     }
                     Route.Settings ->

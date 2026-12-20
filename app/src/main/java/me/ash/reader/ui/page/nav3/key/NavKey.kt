@@ -21,6 +21,19 @@ sealed interface Route : NavKey {
         }
     }
 
+    @Serializable
+    data class WebBrowser(
+        val url: String,
+        val title: String? = null,
+        val articleId: String? = null,
+        val listIndex: Int? = null,
+        val feedName: String? = null,
+        val feedIcon: String? = null,
+        val author: String? = null,
+        val publishedMillis: Long = 0L,
+        val isStarred: Boolean = false,
+    ) : Route
+
     // Settings
     @Serializable data object Settings : Route
 

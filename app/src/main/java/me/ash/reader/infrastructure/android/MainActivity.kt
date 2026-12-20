@@ -30,6 +30,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import me.ash.reader.domain.data.FilterStateUseCase
 import me.ash.reader.domain.service.AccountService
+import me.ash.reader.domain.service.FeedlyAuthManager
 import me.ash.reader.domain.service.WidgetUpdateWorker
 import me.ash.reader.infrastructure.compose.ProvideCompositionLocals
 import me.ash.reader.infrastructure.preference.AccountSettingsProvider
@@ -37,6 +38,7 @@ import me.ash.reader.infrastructure.preference.InitialPagePreference
 import me.ash.reader.infrastructure.preference.LanguagesPreference
 import me.ash.reader.infrastructure.preference.LocalDarkTheme
 import me.ash.reader.infrastructure.preference.SettingsProvider
+import me.ash.reader.infrastructure.rss.provider.feedly.FeedlyAPI
 import me.ash.reader.ui.ext.initialPage
 import me.ash.reader.ui.ext.isFirstLaunch
 import me.ash.reader.ui.ext.languages
@@ -59,6 +61,8 @@ class MainActivity : AppCompatActivity() {
     @Inject lateinit var workManager: WorkManager
 
     @Inject lateinit var filterUseCase: FilterStateUseCase
+
+    @Inject lateinit var feedlyAuthManager: FeedlyAuthManager
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -156,6 +160,10 @@ class MainActivity : AppCompatActivity() {
         DisposableEffect(backStack) {
             val listener =
                 Consumer<Intent> { intent ->
+                    if (feedlyAuthManager.handleRedirect(intent.data)) {
+                        intent.data = null
+                        return@Consumer
+                    }
                     intent.getLaunchAction()?.let { action ->
                         when (action) {
                             is LaunchAction.OpenArticle -> {
@@ -230,7 +238,11 @@ sealed interface LaunchAction {
 private fun Intent.getLaunchAction(): LaunchAction? {
     return when (action) {
         Intent.ACTION_VIEW -> {
-            dataString?.let { LaunchAction.Subscribe(it) }
+            if (FeedlyAPI.isRedirectUri(data)) {
+                null
+            } else {
+                dataString?.let { LaunchAction.Subscribe(it) }
+            }
         }
 
         Intent.ACTION_SEND -> {

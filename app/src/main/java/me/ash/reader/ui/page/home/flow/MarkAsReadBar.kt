@@ -89,9 +89,9 @@ fun MarkAsReadBarItem(
         tonalElevation = 2.dp,
         shape = RoundedCornerShape(16.dp),
         color = if (isPrimary) {
-            MaterialTheme.colorScheme.primaryContainer alwaysLight true
+            MaterialTheme.colorScheme.primaryContainer
         } else {
-            MaterialTheme.colorScheme.surface
+            MaterialTheme.colorScheme.surfaceContainerHigh
         }
     ) {
         Box(
@@ -106,9 +106,9 @@ fun MarkAsReadBarItem(
                     textAlign = TextAlign.Center,
                 ),
                 color = if (isPrimary) {
-                    MaterialTheme.colorScheme.onSurface alwaysLight true
+                    MaterialTheme.colorScheme.onPrimaryContainer
                 } else {
-                    MaterialTheme.colorScheme.secondary
+                    MaterialTheme.colorScheme.onSurface
                 },
             )
         }

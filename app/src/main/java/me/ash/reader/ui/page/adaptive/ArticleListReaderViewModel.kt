@@ -13,16 +13,21 @@ import kotlin.collections.any
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import me.ash.reader.domain.data.ArticlePagingListUseCase
 import me.ash.reader.domain.data.DiffMapHolder
@@ -35,6 +40,7 @@ import me.ash.reader.domain.model.article.ArticleFlowItem
 import me.ash.reader.domain.model.article.ArticleWithFeed
 import me.ash.reader.domain.model.feed.Feed
 import me.ash.reader.domain.model.general.MarkAsReadConditions
+import me.ash.reader.domain.service.AccountService
 import me.ash.reader.domain.service.GoogleReaderRssService
 import me.ash.reader.domain.service.LocalRssService
 import me.ash.reader.domain.service.RssService
@@ -66,8 +72,19 @@ constructor(
     val textToSpeechManager: TextToSpeechManager,
     private val imageDownloader: AndroidImageDownloader,
     private val articleListUseCase: ArticlePagingListUseCase,
+    private val accountService: AccountService,
     workManager: WorkManager,
 ) : ViewModel() {
+
+    val groupWithFeedsListFlow = groupWithFeedsListUseCase.groupWithFeedListFlow
+    val accountFlow = accountService.currentAccountFlow
+
+    fun refreshFilterAfterSortChange() {
+        val current = filterStateUseCase.filterStateFlow.value
+        filterStateUseCase.updateFilterState(
+            filterState = current.copy(searchContent = current.searchContent)
+        )
+    }
 
     val flowUiState: StateFlow<FlowUiState?> =
         articleListUseCase.pagerFlow
@@ -265,13 +282,19 @@ constructor(
     private val _readerState: MutableStateFlow<ReaderState> = MutableStateFlow(ReaderState())
     val readerStateStateFlow = _readerState.asStateFlow()
 
+    private val _fullContentFallbackFlow = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    val fullContentFallbackFlow: SharedFlow<Unit> = _fullContentFallbackFlow.asSharedFlow()
+
+    private var fullContentFetchJob: Job? = null
+
     private val currentArticle: Article?
         get() = readingUiState.value.articleWithFeed?.article
 
     private val currentFeed: Feed?
         get() = readingUiState.value.articleWithFeed?.feed
 
-    fun initData(articleId: String, listIndex: Int? = null) {
+    fun initData(articleId: String, listIndex: Int? = null, forceFullContent: Boolean = false) {
+        fullContentFetchJob?.cancel()
         viewModelScope.launch {
             val snapshotList = articleListUseCase.itemSnapshotList
 
@@ -300,43 +323,51 @@ constructor(
                 _readingUiState.update {
                     it.copy(articleWithFeed = this, isStarred = article.isStarred, isUnread = false)
                 }
-                _readerState.update {
-                    it.copy(
+                val nextReaderState =
+                    _readerState.value
+                        .copy(
                             articleId = article.id,
                             feedName = feed.name,
+                            feedIcon = feed.icon,
                             title = article.title,
                             author = article.author,
+                            imgUrl = article.img,
                             link = article.link,
                             publishedDate = article.date,
                         )
                         .prefetchArticleId()
-                        .renderContent(this)
+                        .renderContent(this, forceFullContent = forceFullContent)
+                _readerState.value = nextReaderState
+                if (nextReaderState.content is ReaderState.Loading) {
+                    renderFullContent(targetArticle = article)
                 }
             }
         }
     }
 
     fun clearReadingData() {
+        fullContentFetchJob?.cancel()
         _readingUiState.update { ReadingUiState() }
         _readerState.update { ReaderState() }
     }
 
-    suspend fun ReaderState.renderContent(articleWithFeed: ArticleWithFeed): ReaderState {
+    suspend fun ReaderState.renderContent(
+        articleWithFeed: ArticleWithFeed,
+        forceFullContent: Boolean = false,
+    ): ReaderState {
         val contentState =
-            if (articleWithFeed.feed.isFullContent) {
+            if (forceFullContent || articleWithFeed.feed.isFullContent) {
                 val fullContent =
                     readerCacheHelper.readFullContent(articleWithFeed.article.id).getOrNull()
                 if (fullContent != null) ReaderState.FullContent(fullContent)
-                else {
-                    renderFullContent()
-                    ReaderState.Loading
-                }
+                else ReaderState.Loading
             } else ReaderState.Description(articleWithFeed.article.rawDescription)
 
         return copy(content = contentState)
     }
 
     fun renderDescriptionContent() {
+        fullContentFetchJob?.cancel()
         _readerState.update {
             it.copy(
                 content = ReaderState.Description(content = currentArticle?.rawDescription ?: "")
@@ -344,28 +375,42 @@ constructor(
         }
     }
 
-    fun renderFullContent() {
-        val fetchJob =
+    fun renderFullContent(targetArticle: Article? = currentArticle) {
+        val article = targetArticle ?: return
+        val targetId = article.id
+        fullContentFetchJob?.cancel()
+        fullContentFetchJob =
             viewModelScope.launch {
-                readerCacheHelper
-                    .readOrFetchFullContent(currentArticle!!)
+                val loadingJob = launch {
+                    delay(100L)
+                    if (
+                        isActive &&
+                            currentArticle?.id == targetId &&
+                            _readerState.value.content !is ReaderState.Loading
+                    ) {
+                        setLoading()
+                    }
+                }
+                val result = readerCacheHelper.readOrFetchFullContent(article)
+                loadingJob.cancel()
+                if (!isActive || currentArticle?.id != targetId) return@launch
+                result
                     .onSuccess { content ->
                         _readerState.update {
                             it.copy(content = ReaderState.FullContent(content = content))
                         }
                     }
                     .onFailure { th ->
+                        if (th is kotlinx.coroutines.CancellationException) return@onFailure
+                        Timber.w(th, "Failed to load full content for ${article.link}")
                         _readerState.update {
-                            it.copy(content = ReaderState.Error(th.message.toString()))
+                            it.copy(
+                                content = ReaderState.Description(content = article.rawDescription)
+                            )
                         }
+                        _fullContentFallbackFlow.tryEmit(Unit)
                     }
             }
-        viewModelScope.launch {
-            delay(100L)
-            if (fetchJob.isActive) {
-                setLoading()
-            }
-        }
     }
 
     fun updateReadStatus(isUnread: Boolean) {
@@ -431,8 +476,21 @@ constructor(
             }
         }
 
+        val similarArticles =
+            items.asSequence()
+                .filterIsInstance<ArticleFlowItem.Article>()
+                .map { it.articleWithFeed }
+                .filter { it.article.id != currentId }
+                .take(4)
+                .toList()
+
         Timber.d("$previousArticle, $nextArticle, $listIndex")
-        return copy(nextArticle = nextArticle, previousArticle = previousArticle, listIndex = index)
+        return copy(
+            nextArticle = nextArticle,
+            previousArticle = previousArticle,
+            listIndex = index,
+            similarArticles = similarArticles,
+        )
     }
 
     fun downloadImage(
@@ -457,14 +515,17 @@ data class ReadingUiState(
 data class ReaderState(
     val articleId: String? = null,
     val feedName: String = "",
+    val feedIcon: String? = null,
     val title: String? = null,
     val author: String? = null,
+    val imgUrl: String? = null,
     val link: String? = null,
     val publishedDate: Date = Date(0L),
     val content: ContentState = Loading,
     val listIndex: Int? = null,
     val nextArticle: PrefetchResult? = null,
     val previousArticle: PrefetchResult? = null,
+    val similarArticles: List<ArticleWithFeed> = emptyList(),
 ) {
     data class PrefetchResult(val articleId: String, val index: Int)
 

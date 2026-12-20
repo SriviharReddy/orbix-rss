@@ -64,8 +64,8 @@ fun AppTheme(
             LocalTonalPalettes provides tonalPalettes.apply { Preparing() },
             LocalTextStyle provides LocalTextStyle.current.applyTextDirection(),
         ) {
-            val lightColors = dynamicLightColorScheme()
-            val darkColors = dynamicDarkColorScheme()
+            val lightColors = orbixLightColorScheme()
+            val darkColors = palabreDarkColorScheme()
             MaterialTheme(
                 motionScheme = MotionScheme.expressive(),
                 colorScheme = if (useDarkTheme) darkColors else lightColors,
