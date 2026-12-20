@@ -1,162 +1,148 @@
 <div align="center">
-    <img width="200" height="200" style="display: block; border: 1px solid #f5f5f5; border-radius: 9999px;" src="https://raw.githubusercontent.com/ReadYouApp/ReadYou/main/fastlane/metadata/android/en-US/images/icon.png">
+  <img src="branding/orbix-icon-512.png" width="132" height="132" alt="Orbix icon" />
+
+  <h1>Orbix</h1>
+  <p><strong>Everything you follow, in calm orbit.</strong></p>
+  <p>An editorial Android RSS reader built with Jetpack Compose and Material 3 Expressive.</p>
+
+  <p>
+    <a href="https://github.com/SriviharReddy/orbix-rss/releases/latest">
+      <img alt="Latest Release" src="https://img.shields.io/github/v/release/SriviharReddy/orbix-rss?color=72D6DF&labelColor=171E20&style=flat-square" />
+    </a>
+    <a href="https://github.com/SriviharReddy/orbix-rss/actions/workflows/build_commit.yaml">
+      <img alt="Build Status" src="https://img.shields.io/github/actions/workflow/status/SriviharReddy/orbix-rss/build_commit.yaml?branch=main&label=build&color=C6DC7E&labelColor=171E20&style=flat-square" />
+    </a>
+    <a href="LICENSE">
+      <img alt="License" src="https://img.shields.io/github/license/SriviharReddy/orbix-rss?color=72D6DF&labelColor=171E20&style=flat-square" />
+    </a>
+    <img alt="Android 8.0+" src="https://img.shields.io/badge/Android-8.0%2B-C6DC7E?labelColor=171E20&style=flat-square" />
+  </p>
+
+  <p>
+    <a href="#features">Features</a> &middot;
+    <a href="#screenshots">Screenshots</a> &middot;
+    <a href="#supported-accounts">Accounts</a> &middot;
+    <a href="#download">Download</a> &middot;
+    <a href="#build-from-source">Build</a> &middot;
+    <a href="#branding">Branding</a>
+  </p>
 </div>
 
-<br>
-<br>
-<br>
+<br />
 
-<div align="center">
-    <img alt="GitHub" src="https://img.shields.io/github/license/ReadYouApp/ReadYou?color=c3e7ff&style=flat-square">
-    <a target="_blank" href="https://github.com/ReadYouApp/ReadYou/releases">
-        <img alt="Version" src="https://img.shields.io/github/v/release/ReadYouApp/ReadYou?color=c3e7ff&label=version&style=flat-square">
-    </a>
-    <img alt="GitHub last commit" src="https://img.shields.io/github/last-commit/ReadYouApp/ReadYou?color=c3e7ff&style=flat-square">
-    <br>
-    <a target="_blank" href="https://t.me/ReadYouApp">
-        <img alt="Telegram" src="https://img.shields.io/badge/Telegram-ReadYouApp-c3e7ff?logo=telegram&style=flat-square">
-    </a>
-    <a target="_blank" href="https://www.figma.com/file/ViBW8GbUgkTMmK6a80h8X1/Read-You?node-id=7028%3A23673">
-        <img alt="Figma" src="https://img.shields.io/badge/Figma-ReadYou-c3e7ff?logo=figma&style=flat-square">
-    </a>
-</div>
+## Screenshots
 
-<div align="center">
-    <h1>Read You</h1>
-    <p>An Android RSS reader presented in <a target="_blank" href="https://m3.material.io/">Material You</a> style.</p>
-    <p>English&nbsp;&nbsp;|&nbsp;&nbsp;
-    <a target="_blank" href="https://github.com/ReadYouApp/ReadYou/blob/main/README-de.md">Deutsch</a>&nbsp;&nbsp;|&nbsp;&nbsp;
-    <a target="_blank" href="https://github.com/ReadYouApp/ReadYou/blob/main/README-zh-CN.md">简体中文</a>&nbsp;&nbsp;|&nbsp;&nbsp;
-    <a target="_blank" href="https://github.com/ReadYouApp/ReadYou/blob/main/README-zh-TW.md">繁體中文 (Outdated)</a>&nbsp;&nbsp;|&nbsp;&nbsp;
-    <a target="_blank" href="https://github.com/ReadYouApp/ReadYou/blob/main/README-fa.md">فارسی (Outdated)</a></p>
-    <br/>
-    <br/>
-    <img src="https://raw.githubusercontent.com/ReadYouApp/ReadYou/main/fastlane/metadata/android/en-US/images/phoneScreenshots/startup.png" width="19.2%" alt="startup" />
-    <img src="https://raw.githubusercontent.com/ReadYouApp/ReadYou/main/fastlane/metadata/android/en-US/images/phoneScreenshots/feeds.png" width="19.2%" alt="feeds" />
-    <img src="https://raw.githubusercontent.com/ReadYouApp/ReadYou/main/fastlane/metadata/android/en-US/images/phoneScreenshots/flow.png" width="19.2%" alt="flow" />
-    <img src="https://raw.githubusercontent.com/ReadYouApp/ReadYou/main/fastlane/metadata/android/en-US/images/phoneScreenshots/read.png" width="19.2%" alt="read" />
-    <img src="https://raw.githubusercontent.com/ReadYouApp/ReadYou/main/fastlane/metadata/android/en-US/images/phoneScreenshots/settings.png" width="19.2%" alt="settings" />
-    <br/>
-    <br/>
-</div>
+<p align="center">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/flow.png" width="19%" alt="Editorial article flow" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/feeds.png" width="19%" alt="Navigation drawer and feed groups" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/read.png" width="19%" alt="Article reading view" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/browser.png" width="19%" alt="Embedded WebView browser" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/settings.png" width="19%" alt="Settings screen" />
+</p>
+
+<p align="center">
+  <sub><i>Article Flow &nbsp;&bull;&nbsp; Feed Drawer &nbsp;&bull;&nbsp; Reading View &nbsp;&bull;&nbsp; Embedded WebView &nbsp;&bull;&nbsp; Settings</i></sub>
+</p>
+
+---
 
 ## Features
 
-**Read You** is an Android RSS reader presented in [Material You](https://m3.material.io/) style.
+**Orbix** is a chronological, ad-free, privacy-first RSS reader forked from [ReadYou](https://github.com/ReadYouApp/ReadYou) with a custom editorial design system.
 
-The following are the progress made so far and the goals to be worked on in the near future:
+- **Editorial Magazine Flow** — Balanced mix of 2-column cards, compact rows, and full-width hero stories with category filter pills, unread/starred filtering, search, and adaptive two-pane tablet layouts.
+- **Distraction-Free Reading** — Clean typography pairing **Roboto Slab** headlines with **Google Sans Flex** body copy, readability optimization, and full-content extraction via Readability4J.
+- **Long-Press Embedded WebView** — Long-press any article card to open it in a clean custom embedded WebView with floating dark-glass chrome, one-tap Reader Mode switching, a collapsible article card (Save, Mark Read/Unread, Share), a per-site ad & tracker blocking shield with live blocked-request count, and document-start paywall filter scriptlets.
+- **Read Aloud (TTS)** — Listen to articles directly from the reading screen with playback controls.
+- **Home Screen Widgets** — Glance-based article list and article card widgets with configurable sources.
+- **Private & Local-First** — No tracking or analytics; account credentials and feeds stay in the local database on your device.
+- **OPML & Background Sync** — Import/export OPML subscriptions, auto-discover RSS links, receive new article notifications, and check for updates directly from GitHub Releases.
 
-- [x] Subscribe to RSS links
-- [x] Import or export OPML files
-- [x] Notification of new articles
-- [x] Article readability optimization
-- [x] Full content parse for original articles
-- [x] Multi-account
-- [x] Read aloud
-- [ ] Android widget
-- [ ] ...
+---
 
-## Integration
+## Supported Accounts
 
-**Read You** integrates with some of third-party service APIs to support you in using your existing cloud accounts as data sources.
+Use Orbix completely offline with local feeds, or connect an existing sync service:
 
-- [x] Fever
-- [x] Google Reader
-- [x] FreshRSS
-- [ ] Miniflux
-- [ ] Tiny Tiny RSS
-- [ ] Inoreader
-- [ ] Feedly
-- [ ] Feedbin
-- [ ] ...
+| Service | Status |
+| --- | --- |
+| Local (RSS / Atom / JSON) | Supported |
+| Feedly (Cloud API v3) | Supported |
+| FreshRSS | Supported |
+| Google Reader API | Supported |
+| Fever API | Supported |
+| Inoreader | Supported |
+
+---
 
 ## Download
 
-[<img src="https://s1.ax1x.com/2023/01/12/pSu1a36.png" alt="Get it on GitHub" height="80">](https://github.com/ReadYouApp/ReadYou/releases)
-[<img src="https://s1.ax1x.com/2023/01/12/pSnTZ0f.png"
-     alt="Get it on Telegram Channel"
-     height="80">](https://t.me/ReadYouApp)
-[<img src="https://fdroid.gitlab.io/artwork/badge/get-it-on.png"
-     alt="Get it on F-Droid"
-     height="80">](https://f-droid.org/packages/me.ash.reader/)
+- **Releases:** Grab the latest APK from [GitHub Releases](https://github.com/SriviharReddy/orbix-rss/releases/latest).
+- **CI Builds:** Download the latest `main` build artifact from [GitHub Actions](https://github.com/SriviharReddy/orbix-rss/actions/workflows/build_commit.yaml) (GitHub login required).
 
-F-Droid releases can not upgrade to other releases and it is compiled, signed and distributed uniformly by [F-Droid](https://f-droid.org/docs/FAQ_-_General/).
+Orbix uses application ID `io.github.sriviharreddy.orbix`, so it can be installed side by side with upstream ReadYou without conflicts.
 
-## Nightly
+> **Note:** Until a persistent release keystore is configured in repository secrets, CI release builds fall back to an ephemeral debug signature. Installing a newer release over an earlier debug-signed build may require uninstalling the previous version first.
 
-We offer Nightly versions for testing purposes. These versions include the latest features and improvements but may not be as stable as our regular releases. Please note that Nightly builds might have bugs and are not recommended for everyday use.
+---
 
-You can download the Nightly version from the following link:
+## Build from Source
 
-<a target="_blank" href="https://github.com/ReadYouApp/ReadYou/actions/workflows/build_commit.yaml">Check Nightly Builds</a>
+**Requirements:** Android Studio (latest), JDK 17, Android SDK 36 (minimum target Android 8.0 / API 26).
 
-Choose the latest workflow from the GitHub Actions page and download the artifacts from the workflow's summary page (You may require logging in to GitHub).
+```bash
+git clone https://github.com/SriviharReddy/orbix-rss.git
+cd orbix-rss
+```
 
-**Remember to back up your data before trying the Nightly version in case of any issues.**
+- **Debug APK (local):**
+  ```bash
+  ./gradlew assembleGithubDebug
+  ```
+- **Release APK (local):**
+  ```bash
+  ./gradlew assembleGithubRelease
+  ```
+- **Unit tests:**
+  ```bash
+  ./gradlew testGithubReleaseUnitTest
+  ```
 
-## Sponsorship
+### Release Signing (CI & Local)
 
-**Read You** is a free open source software that benefits from the open source community and every user can enjoy it's full functionality for free, so if you appreciate my current work, you can buy me a cup of coffee.☕️
+Automated releases run via [`.github/workflows/release.yml`](.github/workflows/release.yml) whenever a `v*` tag is pushed. To sign builds with your own key:
 
-[<img src="https://s1.ax1x.com/2023/01/12/pSnHqpQ.png" alt="donate" height="80">](https://ash7.io/sponsor)
+- **In GitHub Actions:** Set repository secrets `ORBIX_KEYSTORE_BASE64`, `ORBIX_KEYSTORE_PASSWORD`, `ORBIX_KEY_ALIAS`, and `ORBIX_KEY_PASSWORD`.
+- **Locally:** Provide the `ORBIX_KEYSTORE_*` environment variables (with `ORBIX_KEYSTORE_PATH` pointing to your `.jks`) or create `signature/keystore_release.properties` (gitignored).
 
-Thanks for all the love and support.❤️
+Without these configured, debug and release builds fall back to the default Android debug keystore so they remain installable for testing.
 
-## Localization
+---
 
-Thank you to each of the **Read You** translators, and if you would like to contribute, please submit a translation via [Weblate](https://hosted.weblate.org/engage/readyou/).
+## Branding
 
-[<img src="https://hosted.weblate.org/widgets/readyou/-/horizontal-auto.svg" alt="" />](https://hosted.weblate.org/engage/readyou/)
+Orbix uses the **Aperture Orbit** mark and a dark teal / sage-lime editorial palette (`#0D1213` canvas, `#72D6DF` accent, `#C6DC7E` pulse). Full geometry, color tokens, typography rules, and vector assets live in [`branding/BRAND.md`](branding/BRAND.md).
 
-## Build
+<p align="center">
+  <img src="branding/orbix-brand-kit.png" width="85%" alt="Orbix Brand Identity System" />
+</p>
 
-> Welcome to open a [pull request](https://github.com/ReadYouApp/ReadYou/pulls). [GitHub Actions](https://github.com/ReadYouApp/ReadYou/actions) automatically packages all flavors of apk files for each commit.
-
-**Read You** is based on [Jetpack Compose](https://developer.android.com/jetpack/compose) toolkit for building Android's native UI.
-
-1. First you need to get the source code of **Read You**.
-
-   ```shell
-   git clone https://github.com/ReadYouApp/ReadYou.git
-   ```
-
-2. Then open it via [Android Studio (latest version)](https://developer.android.com/studio).
-
-3. When you click the `▶ Run` button, it will be built and run automatically.
-
-    > In case of lag, please select Release version build.
+---
 
 ## Credits
 
-### Open Source Projects
+Orbix is built on top of [ReadYou](https://github.com/ReadYouApp/ReadYou) and the open-source libraries that power it:
 
-- [MusicYou](https://github.com/Kyant0/MusicYou)
-- [ParseRSS](https://github.com/muhrifqii/ParseRSS)
-- [Readability4J](https://github.com/dankito/Readability4J)
-- [opml-parser](https://github.com/mdewilde/opml-parser)
-- [compose-html](https://github.com/ireward/compose-html)
-- [Rome](https://github.com/rometools/rome)
-- [Feeder](https://gitlab.com/spacecowboy/Feeder)
-- [Seal](https://github.com/JunkFood02/Seal)
-- [news-flash](https://gitlab.com/news-flash)
-- [besticon](https://github.com/mat/besticon)
-- [Jiffy Reader](https://github.com/ansh/jiffyreader.com)
-- ...
+- [ReadYou](https://github.com/ReadYouApp/ReadYou) — Upstream foundation (GNU GPL v3.0)
+- [Readability4J](https://github.com/dankito/Readability4J) — Full-article extraction
+- [Rome](https://github.com/rometools/rome) — RSS/Atom feed parsing
+- [opml-parser](https://github.com/mdewilde/opml-parser) — OPML import/export
+- [compose-html](https://github.com/ireward/compose-html) — HTML rendering in Compose
+- [AboutLibraries](https://github.com/mikepenz/AboutLibraries) — Open-source license attribution
+- [MusicYou](https://github.com/Kyant0/MusicYou) — Monet color engine inspiration
 
-### Special Thanks
-
-[<img src="https://avatars.githubusercontent.com/u/76829190?v=4" width="180" height="180" style="display: block; border: 1px solid #f5f5f5; border-radius: 9999px;"/>](https://github.com/Kyant0)
-
-Thanks to **@Kyant0** for the design inspiration and Monet engine implementation for **Read You**.
-
-[<img src="https://resources.jetbrains.com/storage/products/company/brand/logos/jb_beam.png" width="200" alt="Copyright © 2000-2023 JetBrains s.r.o. JetBrains and the JetBrains logo are registered trademarks of JetBrains s.r.o."/>](https://www.jetbrains.com/)
-
-Thanks to **JetBrains** for allocating free open-source licences for IDEs for **Read You**.
-
-[<img src="https://hosted.weblate.org/widgets/readyou/-/287x66-white.png"  width="200"/>](https://hosted.weblate.org/engage/readyou/)
-
-Thanks to **Weblate** for providing free hosting of open source projects for **Read You**.
+---
 
 ## License
 
-GNU GPL v3.0 © [Read You](https://github.com/ReadYouApp/ReadYou/blob/main/LICENSE)
+Released under the [GNU General Public License v3.0](LICENSE). Based on [ReadYou](https://github.com/ReadYouApp/ReadYou).
