@@ -112,6 +112,18 @@ fun palabreDarkColorScheme(): ColorScheme = darkColorScheme(
     surfaceContainerHighest = Color(0xFF273337),
     outline = Color(0xFF47575C),
     outlineVariant = PalabreColors.CardDivider,
+    primaryFixed = Color(0xFF164A52),
+    primaryFixedDim = Color(0xFF113C43),
+    onPrimaryFixed = Color(0xFFBCF0F5),
+    onPrimaryFixedVariant = Color(0xFF72D6DF),
+    secondaryFixed = Color(0xFF394A0F),
+    secondaryFixedDim = Color(0xFF2D3B0B),
+    onSecondaryFixed = Color(0xFFE2F5A0),
+    onSecondaryFixedVariant = Color(0xFFC6DC7E),
+    tertiaryFixed = Color(0xFF1E4B53),
+    tertiaryFixedDim = Color(0xFF163A41),
+    onTertiaryFixed = Color(0xFFC7EBF2),
+    onTertiaryFixedVariant = Color(0xFFA0CAD3),
 )
 
 /**
@@ -144,6 +156,18 @@ fun orbixLightColorScheme(): ColorScheme = lightColorScheme(
     surfaceContainerHighest = Color(0xFFD8E3E6),
     outline = Color(0xFF6F7F84),
     outlineVariant = Color(0xFFC2CFD2),
+    primaryFixed = Color(0xFFC2ECEF),
+    primaryFixedDim = Color(0xFF9DD9DE),
+    onPrimaryFixed = Color(0xFF002023),
+    onPrimaryFixedVariant = Color(0xFF004F56),
+    secondaryFixed = Color(0xFFD6EA9A),
+    secondaryFixedDim = Color(0xFFBACE80),
+    onSecondaryFixed = Color(0xFF151E00),
+    onSecondaryFixedVariant = Color(0xFF394A0F),
+    tertiaryFixed = Color(0xFFC3E8F0),
+    tertiaryFixedDim = Color(0xFFA2CFD8),
+    onTertiaryFixed = Color(0xFF041F25),
+    onTertiaryFixedVariant = Color(0xFF1B4F57),
 )
 
 /**

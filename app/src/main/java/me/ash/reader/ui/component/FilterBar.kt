@@ -5,6 +5,7 @@ import android.view.SoundEffectConstants
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
@@ -41,12 +42,7 @@ fun FilterBar(
     filterOnClick: (Filter) -> Unit = {},
 ) {
     val view = LocalView.current
-    val themeIndex = LocalThemeIndex.current
-    val indicatorColor = if (themeIndex == 5 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        MaterialTheme.colorScheme.secondaryContainer
-    } else {
-        MaterialTheme.colorScheme.primaryContainer
-    } onDark MaterialTheme.colorScheme.secondaryContainer
+    val indicatorColor = MaterialTheme.colorScheme.primaryContainer
 
     val containerHeight = when (filterBarStyle) {
         FlowFilterBarStylePreference.Icon.value -> 64.dp
@@ -54,10 +50,15 @@ fun FilterBar(
     }
 
     Surface(
-        color = MaterialTheme.colorScheme.surfaceColorAtElevation(filterBarTonalElevation),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = modifier
     ) {
-        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            HorizontalDivider(
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                thickness = 1.dp,
+            )
+            Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         Row(
             modifier =
             Modifier
@@ -118,6 +119,7 @@ fun FilterBar(
                 )
             }
             Spacer(modifier = Modifier.width(filterBarPadding))
+        }
         }
         }
     }

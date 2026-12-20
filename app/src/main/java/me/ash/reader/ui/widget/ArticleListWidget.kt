@@ -384,7 +384,7 @@ private fun PreviewArticleCard() {
                 )
                 Column(GlanceModifier.padding(8.dp)) {
                     Text(
-                        "Read You",
+                        "Orbix",
                         style =
                             TextStyle(
                                 color = ColorProvider(Color.White),

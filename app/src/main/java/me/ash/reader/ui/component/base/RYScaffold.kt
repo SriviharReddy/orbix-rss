@@ -35,33 +35,26 @@ fun RYScaffold(
     content: @Composable () -> Unit = {},
 ) {
     Scaffold(
-        modifier =
-            modifier.background(
-                MaterialTheme.colorScheme.surfaceColorAtElevation(
-                    topBarTonalElevation,
-                    color = containerColor,
-                )
-            ),
-        containerColor =
-            MaterialTheme.colorScheme.surfaceColorAtElevation(
-                containerTonalElevation,
-                color = containerColor,
-            ) onDark MaterialTheme.colorScheme.surface,
+        modifier = modifier.background(MaterialTheme.colorScheme.background),
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             if (topBar != null) topBar()
             else if (navigationIcon != null || actions != null) {
-                TopAppBar(
-                    title = {},
-                    navigationIcon = { navigationIcon?.invoke() },
-                    actions = { actions?.invoke(this) },
-                    colors =
-                        TopAppBarDefaults.topAppBarColors(
-                            containerColor =
-                                MaterialTheme.colorScheme.surfaceColorAtElevation(
-                                    topBarTonalElevation
-                                )
-                        ),
-                )
+                Column {
+                    TopAppBar(
+                        title = {},
+                        navigationIcon = { navigationIcon?.invoke() },
+                        actions = { actions?.invoke(this) },
+                        colors =
+                            TopAppBarDefaults.topAppBarColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                            ),
+                    )
+                    HorizontalDivider(
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                        thickness = 1.dp,
+                    )
+                }
             }
         },
         content = {

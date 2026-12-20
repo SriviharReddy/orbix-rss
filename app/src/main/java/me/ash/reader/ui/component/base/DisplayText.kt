@@ -7,9 +7,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import me.ash.reader.ui.interaction.alphaIndicationClickable
+import me.ash.reader.ui.theme.RobotoSlabFontFamily
 
 @Composable
 fun DisplayText(
@@ -23,12 +26,16 @@ fun DisplayText(
             modifier
                 .fillMaxWidth()
                 .alphaIndicationClickable(enabled = onTextClick != null) { onTextClick?.invoke() }
-                .padding(start = 24.dp, top = 48.dp, end = 24.dp, bottom = 24.dp)
+                .padding(start = 24.dp, top = 36.dp, end = 24.dp, bottom = 20.dp)
     ) {
         Text(
             modifier = Modifier,
             text = text,
-            style = MaterialTheme.typography.displaySmall,
+            style = MaterialTheme.typography.displaySmall.copy(
+                fontFamily = RobotoSlabFontFamily,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = (-0.4).sp,
+            ),
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -37,7 +44,7 @@ fun DisplayText(
             Text(
                 text = desc,
                 style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.7f),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )

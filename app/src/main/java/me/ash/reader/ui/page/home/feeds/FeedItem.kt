@@ -16,6 +16,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -24,14 +25,14 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import kotlinx.coroutines.launch
 import me.ash.reader.domain.model.feed.Feed
-import me.ash.reader.ui.component.FeedIcon
 import me.ash.reader.ui.component.base.RYExtensibleVisibility
 import me.ash.reader.ui.page.home.feeds.drawer.feed.FeedOptionViewModel
+import me.ash.reader.ui.page.home.flow.SquareFeedIcon
 
 @Composable
 private fun contentPadding(isLastItem: Boolean): PaddingValues = if (isLastItem) PaddingValues(
-    bottom = 22.dp, start = 14.dp, end = 14.dp, top = 14.dp
-) else PaddingValues(14.dp)
+    bottom = 16.dp, start = 16.dp, end = 16.dp, top = 10.dp
+) else PaddingValues(horizontal = 16.dp, vertical = 10.dp)
 
 @OptIn(
     ExperimentalFoundationApi::class,
@@ -59,39 +60,40 @@ private fun FeedItemImpl(
             .padding(contentPadding(isLastItem())),
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 14.dp, end = 6.dp),
+            modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                FeedIcon(
-                    feedName = feed.name, iconUrl = feed.icon, modifier = Modifier
+                SquareFeedIcon(
+                    feedName = feed.name,
+                    iconUrl = feed.icon,
+                    size = 24.dp,
                 )
                 Text(
-                    modifier = Modifier.padding(start = 12.dp, end = 6.dp),
+                    modifier = Modifier.padding(start = 12.dp, end = 8.dp),
                     text = feed.name,
-                    style = MaterialTheme.typography.labelLarge.merge(
+                    style = MaterialTheme.typography.bodyMedium.merge(
+                        fontWeight = FontWeight.Medium,
                         lineHeight = 20.sp,
                         lineHeightStyle = LineHeightStyle(
                             trim = LineHeightStyle.Trim.Both,
                             alignment = LineHeightStyle.Alignment.Center
                         )
                     ),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
             if (feed.important != 0) {
                 Badge(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    contentColor = MaterialTheme.colorScheme.outline,
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                     content = {
                         Text(
                             text = feed.important.toString(),
-                            style = MaterialTheme.typography.labelSmall
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
                         )
                     },
                 )
