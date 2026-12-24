@@ -947,6 +947,20 @@ sealed interface MagazineRow {
     data class Hero(val item: IndexedArticle) : MagazineRow
 }
 
+fun MagazineRow.primaryArticleId(): String = when (this) {
+    is MagazineRow.Pair -> left.articleWithFeed.article.id
+    is MagazineRow.Horizontal -> item.articleWithFeed.article.id
+    is MagazineRow.Hero -> item.articleWithFeed.article.id
+}
+
+fun MagazineRow.containsArticle(articleId: String): Boolean = when (this) {
+    is MagazineRow.Pair ->
+        left.articleWithFeed.article.id == articleId ||
+            right?.articleWithFeed?.article?.id == articleId
+    is MagazineRow.Horizontal -> item.articleWithFeed.article.id == articleId
+    is MagazineRow.Hero -> item.articleWithFeed.article.id == articleId
+}
+
 data class IndexedArticle(
     val pagingIndex: Int,
     val articleWithFeed: ArticleWithFeed,

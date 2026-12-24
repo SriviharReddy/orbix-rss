@@ -74,6 +74,7 @@ import me.ash.reader.ui.component.base.RYExtensibleVisibility
 import me.ash.reader.ui.ext.collectAsStateValue
 import me.ash.reader.ui.ext.openURL
 import me.ash.reader.ui.page.adaptive.ArticleListReaderViewModel
+import me.ash.reader.ui.page.adaptive.FlowScrollPosition
 import me.ash.reader.ui.page.home.feeds.subscribe.SubscribeViewModel
 import me.ash.reader.ui.page.nav3.key.Route
 
@@ -247,7 +248,6 @@ fun FlowPage(
     val pullToRefreshState = rememberPullToRefreshState()
     val useCategoryPaging = filterUiState.feed == null && filterUiState.searchContent.isNullOrBlank()
     val activeAccountId = viewModel.accountFlow.collectAsStateValue()?.id
-    val savedScrollPositions = remember { mutableMapOf<String, Pair<Int, Int>>() }
 
     val onArticleClick: (ArticleWithFeed, Int) -> Unit = remember(openLink, openLinkSpecificBrowser) {
         { articleWithFeed, index ->
@@ -423,14 +423,15 @@ fun FlowPage(
                             val scrollStoreKey = if (useCategoryPaging) {
                                 "${activeAccountId}_${filterUiState.filter.index}_${sortPreference.value}_$pageKey"
                             } else {
-                                "active_${filterUiState.feed?.id}_${filterUiState.searchContent}"
+                                "active_${activeAccountId}_${filterUiState.feed?.id}_${filterUiState.searchContent}"
                             }
                             CategoryPagerPage(
                                 page = page,
                                 scrollStoreKey = scrollStoreKey,
                                 pageFlow = pageFlow,
                                 diffMap = viewModel.diffMapHolder.diffMap,
-                                savedScrollPositions = savedScrollPositions,
+                                getSavedScrollPosition = viewModel::getFlowScrollPosition,
+                                onSaveScrollPosition = viewModel::saveFlowScrollPosition,
                                 pageListStates = pageListStates,
                                 singleColumn = isTwoPane,
                                 selectedArticleId = if (isTwoPane) selectedArticleId else null,
@@ -556,7 +557,8 @@ private fun CategoryPagerPage(
     scrollStoreKey: String,
     pageFlow: kotlinx.coroutines.flow.Flow<androidx.paging.PagingData<me.ash.reader.domain.model.article.ArticleFlowItem>>,
     diffMap: Map<String, me.ash.reader.domain.data.Diff>,
-    savedScrollPositions: MutableMap<String, Pair<Int, Int>>,
+    getSavedScrollPosition: (String) -> FlowScrollPosition?,
+    onSaveScrollPosition: (String, FlowScrollPosition) -> Unit,
     pageListStates: MutableMap<Int, LazyListState>,
     singleColumn: Boolean,
     selectedArticleId: String?,
@@ -586,15 +588,45 @@ private fun CategoryPagerPage(
     val pageMagazineRows = remember(pageIndexedArticles, singleColumn) {
         buildMagazineRows(pageIndexedArticles, singleColumn = singleColumn)
     }
-    val pageListState = remember(scrollStoreKey) {
-        val (firstIndex, firstOffset) = savedScrollPositions[scrollStoreKey] ?: (0 to 0)
-        LazyListState(firstIndex, firstOffset)
+    val initialScrollPosition = remember(scrollStoreKey) {
+        getSavedScrollPosition(scrollStoreKey)
     }
+    val pageListState = remember(scrollStoreKey) {
+        LazyListState(
+            firstVisibleItemIndex = initialScrollPosition?.firstVisibleItemIndex ?: 0,
+            firstVisibleItemScrollOffset = initialScrollPosition?.firstVisibleItemScrollOffset ?: 0,
+        )
+    }
+    val latestRows by rememberUpdatedState(pageMagazineRows)
+    var hasRestoredAnchor by remember(scrollStoreKey) { mutableStateOf(false) }
+
+    LaunchedEffect(scrollStoreKey, pageMagazineRows.isNotEmpty()) {
+        if (hasRestoredAnchor || pageMagazineRows.isEmpty()) return@LaunchedEffect
+        val target = resolveFlowScrollTarget(
+            saved = initialScrollPosition,
+            rows = pageMagazineRows,
+            headerItemCount = FLOW_TOP_GUTTER_ITEM_COUNT,
+        )
+        if (target != null) {
+            pageListState.scrollToItem(target.first, target.second)
+        }
+        hasRestoredAnchor = true
+    }
+
     DisposableEffect(page, scrollStoreKey, pageListState) {
         pageListStates[page] = pageListState
         onDispose {
-            savedScrollPositions[scrollStoreKey] =
-                pageListState.firstVisibleItemIndex to pageListState.firstVisibleItemScrollOffset
+            if (latestRows.isNotEmpty()) {
+                onSaveScrollPosition(
+                    scrollStoreKey,
+                    captureFlowScrollPosition(
+                        firstVisibleItemIndex = pageListState.firstVisibleItemIndex,
+                        firstVisibleItemScrollOffset = pageListState.firstVisibleItemScrollOffset,
+                        rows = latestRows,
+                        headerItemCount = FLOW_TOP_GUTTER_ITEM_COUNT,
+                    ),
+                )
+            }
             if (pageListStates[page] === pageListState) {
                 pageListStates.remove(page)
             }
@@ -656,4 +688,35 @@ private fun CategoryPagerPage(
             }
         }
     }
+}
+
+private const val FLOW_TOP_GUTTER_ITEM_COUNT = 1
+
+internal fun captureFlowScrollPosition(
+    firstVisibleItemIndex: Int,
+    firstVisibleItemScrollOffset: Int,
+    rows: List<MagazineRow>,
+    headerItemCount: Int = FLOW_TOP_GUTTER_ITEM_COUNT,
+): FlowScrollPosition {
+    val anchorArticleId = rows.getOrNull(firstVisibleItemIndex - headerItemCount)?.primaryArticleId()
+    return FlowScrollPosition(
+        firstVisibleItemIndex = firstVisibleItemIndex,
+        firstVisibleItemScrollOffset = firstVisibleItemScrollOffset,
+        anchorArticleId = anchorArticleId,
+    )
+}
+
+internal fun resolveFlowScrollTarget(
+    saved: FlowScrollPosition?,
+    rows: List<MagazineRow>,
+    headerItemCount: Int = FLOW_TOP_GUTTER_ITEM_COUNT,
+): Pair<Int, Int>? {
+    val anchorId = saved?.anchorArticleId ?: return null
+    val expectedRow = rows.getOrNull(saved.firstVisibleItemIndex - headerItemCount)
+    if (expectedRow != null && expectedRow.containsArticle(anchorId)) {
+        return null
+    }
+    val matchedRowIndex = rows.indexOfFirst { it.containsArticle(anchorId) }
+    if (matchedRowIndex < 0) return null
+    return (matchedRowIndex + headerItemCount) to saved.firstVisibleItemScrollOffset
 }

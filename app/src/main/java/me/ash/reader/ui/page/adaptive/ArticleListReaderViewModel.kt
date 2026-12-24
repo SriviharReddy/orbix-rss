@@ -89,6 +89,14 @@ constructor(
         )
     }
 
+    private val savedFlowScrollPositions = mutableMapOf<String, FlowScrollPosition>()
+
+    fun getFlowScrollPosition(key: String): FlowScrollPosition? = savedFlowScrollPositions[key]
+
+    fun saveFlowScrollPosition(key: String, position: FlowScrollPosition) {
+        savedFlowScrollPositions[key] = position
+    }
+
     val flowUiState: StateFlow<FlowUiState?> =
         articleListUseCase.pagerFlow
             .combine(groupWithFeedsListUseCase.groupWithFeedListFlow) {
@@ -504,6 +512,12 @@ constructor(
         }
     }
 }
+
+data class FlowScrollPosition(
+    val firstVisibleItemIndex: Int = 0,
+    val firstVisibleItemScrollOffset: Int = 0,
+    val anchorArticleId: String? = null,
+)
 
 data class FlowUiState(val pagerData: PagerData, val nextFilterState: FilterState? = null)
 
