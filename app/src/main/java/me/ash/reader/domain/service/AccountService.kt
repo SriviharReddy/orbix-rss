@@ -108,9 +108,9 @@ constructor(
     private fun getInitialFeed(account: Account, group: Group): Feed =
         Feed(
             id = account.id!!.spacerDollar(UUID.randomUUID().toString()),
-            name = "ReadYou Releases",
-            icon = "https://github.com/ReadYouApp.png",
-            url = "https://github.com/ReadYouApp/ReadYou/releases.atom",
+            name = "Orbix Releases",
+            icon = "https://github.com/SriviharReddy.png",
+            url = "https://github.com/SriviharReddy/orbix-rss/releases.atom",
             groupId = group.id,
             accountId = account.id,
         )
