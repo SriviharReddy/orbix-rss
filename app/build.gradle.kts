@@ -58,8 +58,8 @@ android {
         applicationId = "io.github.sriviharreddy.orbix"
         minSdk = 26
         targetSdk = 34
-        versionCode = 47
-        versionName = "0.16.2"
+        versionCode = 48
+        versionName = "0.16.3"
 
         buildConfigField(
             "String",
