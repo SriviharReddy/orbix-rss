@@ -1,12 +1,18 @@
 package me.ash.reader.ui.page.home.flow
 
+import androidx.lifecycle.SavedStateHandle
 import java.util.Date
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 import me.ash.reader.domain.model.article.Article
 import me.ash.reader.domain.model.article.ArticleWithFeed
 import me.ash.reader.domain.model.feed.Feed
 import me.ash.reader.ui.page.adaptive.FlowScrollPosition
+import me.ash.reader.ui.page.adaptive.SAVED_FLOW_SCROLL_POSITIONS_KEY
+import me.ash.reader.ui.page.adaptive.restoreFlowScrollPositions
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class FlowScrollPositionTest {
@@ -117,5 +123,27 @@ class FlowScrollPositionTest {
                 rows = sampleRows,
             )
         )
+    }
+
+    @Test
+    fun restoreFlowScrollPositions_roundTripsFromSavedStateHandle() {
+        val expected = mapOf(
+            "1_1_false___all__" to FlowScrollPosition(12, 240, "a3"),
+            "1_1_false_group-1" to FlowScrollPosition(0, 16, null),
+        )
+        val handle = SavedStateHandle(
+            mapOf(SAVED_FLOW_SCROLL_POSITIONS_KEY to Json.encodeToString(expected))
+        )
+
+        assertEquals(expected, restoreFlowScrollPositions(handle))
+    }
+
+    @Test
+    fun restoreFlowScrollPositions_returnsEmptyMapOnCorruptData() {
+        val handle = SavedStateHandle(
+            mapOf(SAVED_FLOW_SCROLL_POSITIONS_KEY to "{not valid json")
+        )
+
+        assertTrue(restoreFlowScrollPositions(handle).isEmpty())
     }
 }

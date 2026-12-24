@@ -2,6 +2,7 @@ package me.ash.reader.ui.page.adaptive
 
 import android.net.Uri
 import androidx.compose.ui.util.fastFirstOrNull
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.work.WorkInfo
@@ -15,6 +16,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -73,6 +77,7 @@ constructor(
     private val imageDownloader: AndroidImageDownloader,
     private val articleListUseCase: ArticlePagingListUseCase,
     private val accountService: AccountService,
+    private val savedStateHandle: SavedStateHandle,
     workManager: WorkManager,
 ) : ViewModel() {
 
@@ -89,12 +94,32 @@ constructor(
         )
     }
 
-    private val savedFlowScrollPositions = mutableMapOf<String, FlowScrollPosition>()
+    private val savedFlowScrollPositions: LinkedHashMap<String, FlowScrollPosition> =
+        restoreFlowScrollPositions(savedStateHandle)
 
     fun getFlowScrollPosition(key: String): FlowScrollPosition? = savedFlowScrollPositions[key]
 
     fun saveFlowScrollPosition(key: String, position: FlowScrollPosition) {
+        savedFlowScrollPositions.remove(key)
         savedFlowScrollPositions[key] = position
+        while (savedFlowScrollPositions.size > MAX_SAVED_SCROLL_POSITIONS) {
+            val eldestKey = savedFlowScrollPositions.entries.firstOrNull()?.key ?: break
+            savedFlowScrollPositions.remove(eldestKey)
+        }
+        persistFlowScrollPositions()
+    }
+
+    fun clearFlowScrollPosition(key: String) {
+        if (savedFlowScrollPositions.remove(key) != null) {
+            persistFlowScrollPositions()
+        }
+    }
+
+    private fun persistFlowScrollPositions() {
+        runCatching {
+            savedStateHandle[SAVED_FLOW_SCROLL_POSITIONS_KEY] =
+                Json.encodeToString(savedFlowScrollPositions.toMap())
+        }.onFailure { Timber.w(it, "Failed to persist flow scroll positions") }
     }
 
     val flowUiState: StateFlow<FlowUiState?> =
@@ -323,7 +348,11 @@ constructor(
 
             val item =
                 itemFromList?.articleWithFeed
-                    ?: rssService.get().findArticleById(articleId)!!
+                    ?: rssService.get().findArticleById(articleId)
+                    ?: run {
+                        Timber.w("Article $articleId not found; skipping reader load")
+                        return@launch
+                    }
 
             if (diffMapHolder.checkIfUnread(item)) {
                 diffMapHolder.updateDiff(item, isUnread = false)
@@ -423,11 +452,11 @@ constructor(
     }
 
     fun updateReadStatus(isUnread: Boolean) {
-        readingUiState.value.articleWithFeed?.let {
-            diffMapHolder.updateDiff(it, isUnread = isUnread)
-        }
-        _readingUiState.update {
-            it.copy(isUnread = diffMapHolder.checkIfUnread(it.articleWithFeed!!))
+        val articleWithFeed = readingUiState.value.articleWithFeed ?: return
+        diffMapHolder.updateDiff(articleWithFeed, isUnread = isUnread)
+        _readingUiState.update { state ->
+            val current = state.articleWithFeed ?: return@update state
+            state.copy(isUnread = diffMapHolder.checkIfUnread(current))
         }
     }
 
@@ -454,7 +483,7 @@ constructor(
         var previousArticle: ReaderState.PrefetchResult? = null
         var nextArticle: ReaderState.PrefetchResult? = null
 
-        if (index != -1 || currentId == null) {
+        if (index in 0 until items.size) {
             val prevIterator = items.listIterator(index)
             while (prevIterator.hasPrevious()) {
                 val previousIndex = prevIterator.previousIndex()
@@ -513,6 +542,22 @@ constructor(
     }
 }
 
+internal const val SAVED_FLOW_SCROLL_POSITIONS_KEY = "saved_flow_scroll_positions"
+private const val MAX_SAVED_SCROLL_POSITIONS = 32
+
+internal fun restoreFlowScrollPositions(
+    savedStateHandle: SavedStateHandle
+): LinkedHashMap<String, FlowScrollPosition> {
+    val raw = savedStateHandle.get<String>(SAVED_FLOW_SCROLL_POSITIONS_KEY) ?: return LinkedHashMap()
+    return runCatching {
+        LinkedHashMap(Json.decodeFromString<Map<String, FlowScrollPosition>>(raw))
+    }.getOrElse {
+        Timber.w(it, "Failed to restore flow scroll positions")
+        LinkedHashMap()
+    }
+}
+
+@Serializable
 data class FlowScrollPosition(
     val firstVisibleItemIndex: Int = 0,
     val firstVisibleItemScrollOffset: Int = 0,

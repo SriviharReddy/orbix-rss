@@ -468,6 +468,15 @@ fun FlowPage(
                         isMarkAsReadActive = markAsRead,
                         onOpenDrawer = onOpenDrawer,
                         onSelectFilter = { filter ->
+                            val currentPageKey =
+                                if (pagerState.currentPage == 0) "__all__"
+                                else groups.getOrNull(pagerState.currentPage - 1)?.id ?: "__all__"
+                            val targetKey = if (filterUiState.feed == null && filterUiState.searchContent.isNullOrBlank()) {
+                                "${activeAccountId}_${filter.index}_${sortPreference.value}_$currentPageKey"
+                            } else {
+                                "active_${activeAccountId}_${filterUiState.feed?.id}_${filterUiState.searchContent}"
+                            }
+                            viewModel.clearFlowScrollPosition(targetKey)
                             viewModel.changeFilter(filterUiState.copy(filter = filter))
                             scope.launch { pageListStates[pagerState.currentPage]?.scrollToItem(0) }
                         },
@@ -516,13 +525,16 @@ fun FlowPage(
                         groups = groups,
                         isSingleFeedFilter = filterUiState.feed != null,
                         onSelectGroup = { group ->
-                            viewModel.changeFilter(
-                                filterUiState.copy(group = group, feed = null)
-                            )
                             val targetPage = if (group == null) 0 else {
                                 val idx = groups.indexOfFirst { it.id == group.id }
                                 if (idx >= 0) idx + 1 else 0
                             }
+                            val targetPageKey = group?.id ?: "__all__"
+                            val targetKey = "${activeAccountId}_${filterUiState.filter.index}_${sortPreference.value}_$targetPageKey"
+                            viewModel.clearFlowScrollPosition(targetKey)
+                            viewModel.changeFilter(
+                                filterUiState.copy(group = group, feed = null)
+                            )
                             scope.launch { pageListStates[targetPage]?.scrollToItem(0) }
                         },
                     )
@@ -634,9 +646,25 @@ private fun CategoryPagerPage(
     }
 
     val isInitialLoading = pagePagingItems.loadState.refresh is LoadState.Loading
+    var settledEmpty by remember(scrollStoreKey) { mutableStateOf(false) }
+    LaunchedEffect(scrollStoreKey, pageIndexedArticles.isEmpty(), isInitialLoading) {
+        if (pageIndexedArticles.isEmpty() && !isInitialLoading) {
+            delay(150L)
+            settledEmpty = true
+        } else {
+            settledEmpty = false
+        }
+    }
     when {
         pageIndexedArticles.isEmpty() && isInitialLoading -> {
             OrbixMagazineSkeleton()
+        }
+        pageIndexedArticles.isEmpty() && !settledEmpty -> {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(colorScheme.background),
+            )
         }
         pageIndexedArticles.isEmpty() -> {
             OrbixEmptyState(

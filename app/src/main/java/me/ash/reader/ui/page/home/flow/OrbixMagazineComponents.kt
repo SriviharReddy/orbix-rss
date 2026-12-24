@@ -516,7 +516,16 @@ fun OrbixDrawerContent(
     onOpenSettings: () -> Unit,
 ) {
     val colorScheme = MaterialTheme.colorScheme
-    val expandedGroups = remember { mutableStateMapOf<String, Boolean>() }
+    val expandedGroups = androidx.compose.runtime.saveable.rememberSaveable(
+        saver = androidx.compose.runtime.saveable.listSaver(
+            save = { map -> map.filterValues { it }.keys.toList() },
+            restore = { savedIds ->
+                mutableStateMapOf<String, Boolean>().apply {
+                    savedIds.forEach { put(it, true) }
+                }
+            },
+        )
+    ) { mutableStateMapOf<String, Boolean>() }
 
     ModalDrawerSheet(
         drawerContainerColor = colorScheme.surfaceContainerLow,
