@@ -9,6 +9,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.preferencesDataStoreFile
 import androidx.glance.GlanceComposable
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
@@ -76,7 +77,7 @@ class ArticleListWidget() : GlanceAppWidget() {
         get() =
             object : GlanceStateDefinition<Preferences> {
                 override fun getLocation(context: Context, fileKey: String): File {
-                    TODO("Not yet implemented")
+                    return context.preferencesDataStoreFile("widgets")
                 }
 
                 override suspend fun getDataStore(

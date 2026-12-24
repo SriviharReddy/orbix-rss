@@ -29,6 +29,7 @@ import androidx.compose.material3.adaptive.navigation.NavigableListDetailPaneSca
 import androidx.compose.material3.adaptive.navigation.ThreePaneScaffoldNavigator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -225,9 +226,14 @@ fun ArticleListReaderPage(
                     enterTransition = motionDataProvider.calculateEnterTransition(paneRole),
                     exitTransition = motionDataProvider.calculateExitTransition(paneRole),
                 ) {
+                    val textMeasurementExecutor = remember {
+                        Executors.newSingleThreadExecutor()
+                    }
+                    DisposableEffect(textMeasurementExecutor) {
+                        onDispose { textMeasurementExecutor.shutdown() }
+                    }
                     CompositionLocalProvider(
-                        LocalBackgroundTextMeasurementExecutor provides
-                            Executors.newSingleThreadExecutor()
+                        LocalBackgroundTextMeasurementExecutor provides textMeasurementExecutor
                     ) {
                         Box(modifier = Modifier.alpha(animatedListAlpha)) {
                             FlowPage(
