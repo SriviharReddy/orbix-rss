@@ -23,7 +23,7 @@ jobs:
       version_code: ${{ steps.check.outputs.version_code }}
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -53,6 +53,12 @@ jobs:
           if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
             echo "bumped=true" >> "$GITHUB_OUTPUT"
             echo "Manual dispatch requested; proceeding with build for $NEW_NAME ($NEW_CODE)."
+            exit 0
+          fi
+
+          if git tag --points-at "$HEAD_SHA" | grep -qE '^v'; then
+            echo "bumped=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Commit $HEAD_SHA is already tagged with a release tag; skipping duplicate Build Commit (Release workflow handles it)."
             exit 0
           fi
 
@@ -90,14 +96,14 @@ jobs:
       contents: read
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '17'
 
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6
 
       - name: Decode release keystore (if configured)
         id: keystore
@@ -129,7 +135,7 @@ jobs:
         if: always()
         run: rm -f "$RUNNER_TEMP/orbix-release.jks"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: Orbix-GitHub-Build-${{ github.sha }}
           path: app/build/outputs/apk/github/release/*.apk
